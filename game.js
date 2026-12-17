@@ -4,6 +4,7 @@ const CAPACITY = 4;
 const NUM_COLORS = 6;
 const NUM_STACKS = 8;
 const EMPTY_START_CHANCE = 0.12; // chance that a level starts with one empty stack
+const SECRET_CHANCE = 0.4; // chance that a (non-top) block starts as a secret block
 
 // Color + glyph (glyph helps distinguish colors without relying on color vision alone).
 const COLORS = [
@@ -64,16 +65,24 @@ function shuffle(arr, rnd) {
   return arr;
 }
 
-// Depth-first search with a node limit. Returns true if a solution was found.
-function isSolvable(start, nodeLimit = 200000) {
+// Depth-first search with a node limit.
+// Returns the list of moves [[from, to], ...] leading to a solved state, or null if none was found.
+function solve(start, nodeLimit = 200000) {
   const key = st => st.slice().sort().join("|");
   const seen = new Set([key(start)]);
-  const stack = [start];
+  const stack = [{ st: start, parent: null, move: null }];
   let nodes = 0;
   while (stack.length) {
-    const st = stack.pop();
-    if (isSolved(st)) return true;
-    if (++nodes > nodeLimit) return false;
+    const node = stack.pop();
+    const st = node.st;
+    if (isSolved(st)) {
+      const path = [];
+      for (let n = node; n.parent; n = n.parent) path.push(n.move);
+      return path.reverse();
+    }
+    if (++nodes > nodeLimit) return null;
+
+    const cand = [];
     for (let i = 0; i < st.length; i++) {
       const src = st[i];
       if (!src || isStackDone(src)) continue;
@@ -85,11 +94,15 @@ function isSolvable(start, nodeLimit = 200000) {
         const k = key(nx);
         if (seen.has(k)) continue;
         seen.add(k);
-        stack.push(nx);
+        // Moves that finish a stack or join same colors are explored first (pushed last).
+        const pri = (st[j] === "" ? 0 : 1) + (isStackDone(nx[j]) ? 2 : 0);
+        cand.push({ pri, node: { st: nx, parent: node, move: [i, j] } });
       }
     }
+    cand.sort((a, b) => a.pri - b.pri);
+    for (const c of cand) stack.push(c.node);
   }
-  return false;
+  return null;
 }
 
 // Stack heights for the start: 24 blocks spread over 8 stacks (1..4 each),
@@ -130,7 +143,15 @@ function generateLevel(level) {
     }
 
     if (state.some(isStackDone)) continue; // don't start with finished stacks
-    if (isSolvable(state)) return state;
+    const solution = solve(state);
+    if (!solution) continue;
+
+    // Secret blocks: random, then reveal what is on top (plus same-colored neighbours below).
+    const hidden = state.map(s => [...s].map(() => rnd() < SECRET_CHANCE));
+    state.forEach((s, i) => {
+      for (let k = s.length - 1; k >= 0 && s[k] === s[s.length - 1]; k--) hidden[i][k] = false;
+    });
+    return { state, solution, hidden };
   }
 }
 
@@ -140,6 +161,7 @@ const boardEl = document.getElementById("board");
 const levelEl = document.getElementById("level");
 const undoBtn = document.getElementById("undo");
 const restartBtn = document.getElementById("restart");
+const solveBtn = document.getElementById("solve");
 const winEl = document.getElementById("win");
 const nextBtn = document.getElementById("next");
 const fxEl = document.getElementById("fx");
@@ -152,15 +174,53 @@ let selected = null;
 let busy = false; // true while blocks are flying
 let stackEls = [];
 let winTimer = null;
+let solution = []; // moves from the initial state to the goal
+let initialHidden = []; // per stack, per block: true = secret at the start of the level
+let autoplay = false; // true while "Show solution" is running
+let cancelAuto = false;
 
-function makeBlock(ch) {
-  const col = COLORS[Number(ch)];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function paintBlock(b) {
+  const col = COLORS[Number(b.dataset.color)];
+  b.style.background = col.bg;
+  b.textContent = col.glyph;
+}
+
+// `secret` blocks show "?" until they are revealed; dataset.color always holds the true color.
+function makeBlock(ch, secret) {
   const b = document.createElement("div");
   b.className = "block";
   b.dataset.color = ch;
-  b.style.background = col.bg;
-  b.textContent = col.glyph;
+  if (secret) {
+    b.classList.add("secret");
+    b.textContent = "?";
+  } else {
+    paintBlock(b);
+  }
   return b;
+}
+
+function revealBlock(b) {
+  b.classList.remove("secret");
+  paintBlock(b);
+  b.animate([
+    { transform: "scaleX(0.1)" },
+    { transform: "scale(1.12)", offset: 0.65 },
+    { transform: "scale(1)" },
+  ], { duration: 420, easing: "ease-out" });
+}
+
+// Every stack: the top block is revealed, plus all directly below it with the same color (all at once).
+function revealTops() {
+  stackEls.forEach(el => {
+    const bl = [...el.children];
+    if (!bl.length) return;
+    const c = bl[bl.length - 1].dataset.color;
+    for (let k = bl.length - 1; k >= 0 && bl[k].dataset.color === c; k--) {
+      if (bl[k].classList.contains("secret")) revealBlock(bl[k]);
+    }
+  });
 }
 
 function runLength(s) {
@@ -170,8 +230,10 @@ function runLength(s) {
 }
 
 function updateButtons() {
-  undoBtn.disabled = busy || history.length === 0;
-  restartBtn.disabled = busy;
+  undoBtn.disabled = busy || autoplay || history.length === 0;
+  restartBtn.disabled = busy || autoplay;
+  solveBtn.disabled = busy && !autoplay;
+  solveBtn.textContent = autoplay ? "■ Stop" : "💡 Show solution";
   levelEl.textContent = "Level " + level;
 }
 
@@ -181,7 +243,7 @@ function build(animateIn) {
   stackEls = state.map((s, i) => {
     const el = document.createElement("div");
     el.className = "stack";
-    for (const ch of s) el.appendChild(makeBlock(ch));
+    [...s].forEach((ch, k) => el.appendChild(makeBlock(ch, initialHidden[i][k])));
     el.addEventListener("click", () => onStackClick(i));
     boardEl.appendChild(el);
     return el;
@@ -219,29 +281,43 @@ function syncDone() {
   return newly;
 }
 
-// Moves the top `m` block elements from stack `from` to stack `to` with an arc animation (FLIP + WAAPI).
+// Moves the top `m` block elements from stack `from` to stack `to`.
+// Blocks rise out of the source stack, travel above the walls and drop into the target (FLIP + WAAPI).
+// The topmost block goes first and lands lowest on the target.
 function moveBlocks(from, to, m) {
   const src = stackEls[from], dst = stackEls[to];
-  const moving = [...src.children].slice(-m);
+  const moving = [...src.children].slice(-m).reverse(); // top block first
 
   const first = moving.map(b => b.getBoundingClientRect());
   moving.forEach(b => {
     b.style.transition = "none"; // drop the lift instantly so measuring is exact
     b.classList.remove("lift");
   });
-  moving.forEach(b => dst.appendChild(b));
+  moving.forEach(b => dst.appendChild(b)); // first appended = lowest slot
   const last = moving.map(b => b.getBoundingClientRect());
   updateSelection();
+
+  // Height (screen y) the blocks must clear to pass over the stack walls.
+  const rimTop = Math.min(src.getBoundingClientRect().top, dst.getBoundingClientRect().top);
 
   const anims = moving.map((b, k) => {
     const dx = first[k].left - last[k].left;
     const dy = first[k].top - last[k].top;
+    const apex = Math.min(dy, rimTop - 18 - last[k].height - last[k].top);
     b.style.zIndex = 10;
-    const a = b.animate([
-      { transform: `translate(${dx}px, ${dy}px)` },
-      { transform: `translate(${dx / 2}px, ${dy / 2 - 46}px)`, offset: 0.5 },
-      { transform: "translate(0, 0)" },
-    ], { duration: 380, delay: k * 70, easing: "ease-in-out", fill: "backwards" });
+    // Smooth round path: rise out of the stack, sweep across (overlapping phases give rounded corners), drop in.
+    const ss = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+    const N = 30, frames = [];
+    for (let n = 0; n <= N; n++) {
+      const u = n / N;
+      const rise = ss(u / 0.38);
+      const sweep = ss((u - 0.28) / 0.44);
+      const fall = ss((u - 0.62) / 0.38);
+      const x = dx * (1 - sweep);
+      const y = dy + (apex - dy) * rise - apex * fall - 10 * Math.sin(Math.PI * u);
+      frames.push({ transform: `translate(${x}px, ${y}px)` });
+    }
+    const a = b.animate(frames, { duration: 800, delay: k * 170, easing: "linear", fill: "backwards" });
     return a.finished.catch(() => {});
   });
 
@@ -330,11 +406,16 @@ function hideWin() {
 
 function startLevel(n) {
   level = n;
-  initial = generateLevel(level);
+  const lv = generateLevel(level);
+  initial = lv.state;
+  solution = lv.solution;
+  initialHidden = lv.hidden;
   state = initial.slice();
   history = [];
   selected = null;
   busy = false;
+  autoplay = false;
+  cancelAuto = true;
   hideWin();
   build(true);
 }
@@ -351,6 +432,7 @@ async function doMove(from, to) {
   await moveBlocks(from, to, m);
 
   busy = false;
+  revealTops();
   const newly = syncDone();
   newly.forEach(celebrateStack);
   updateButtons();
@@ -358,7 +440,7 @@ async function doMove(from, to) {
 }
 
 function onStackClick(i) {
-  if (busy || isSolved(state)) return;
+  if (busy || autoplay || isSolved(state)) return;
 
   if (selected === null) {
     if (state[i] !== "") { selected = i; updateSelection(); }
@@ -378,8 +460,7 @@ function onStackClick(i) {
   doMove(selected, i);
 }
 
-undoBtn.addEventListener("click", async () => {
-  if (busy || !history.length) return;
+async function undoStep() {
   hideWin();
   const entry = history.pop();
   state = entry.prev;
@@ -388,12 +469,49 @@ undoBtn.addEventListener("click", async () => {
   updateButtons();
   await moveBlocks(entry.to, entry.from, entry.m);
   busy = false;
+  revealTops();
   syncDone();
   updateButtons();
+}
+
+undoBtn.addEventListener("click", () => {
+  if (busy || autoplay || !history.length) return;
+  undoStep();
+});
+
+// "Show solution": undo everything (animated), then play the solution move by move.
+solveBtn.addEventListener("click", async () => {
+  if (autoplay) { cancelAuto = true; return; }
+  if (busy) return;
+  const myLevel = level;
+  autoplay = true;
+  cancelAuto = false;
+  selected = null;
+  updateSelection();
+  updateButtons();
+  const stopped = () => cancelAuto || level !== myLevel;
+
+  while (history.length && !stopped()) {
+    await undoStep();
+    await sleep(120);
+  }
+  for (const [i, j] of solution) {
+    if (stopped()) break;
+    selected = i;
+    updateSelection();
+    await sleep(450);
+    if (stopped()) { selected = null; updateSelection(); break; }
+    await doMove(i, j);
+    await sleep(200);
+  }
+  if (level === myLevel) {
+    autoplay = false;
+    updateButtons();
+  }
 });
 
 restartBtn.addEventListener("click", () => {
-  if (busy) return;
+  if (busy || autoplay) return;
   hideWin();
   state = initial.slice();
   history = [];
