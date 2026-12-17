@@ -18,23 +18,32 @@ main {
   text-align: center;
 }
 
-h1 { margin: 0 0 8px; letter-spacing: 1px; }
-.hint { margin: 0 auto 20px; max-width: 520px; color: #aab0c8; font-size: 14px; }
+h1 { margin: 0 0 24px; letter-spacing: 1px; }
 
-.toolbar {
+/* Controls on the left, board on the right */
+.layout { display: flex; gap: 32px; align-items: flex-start; }
+.sidebar {
+  flex: 0 0 200px;
   display: flex;
-  gap: 12px;
-  justify-content: center;
-  align-items: center;
-  margin-bottom: 160px; /* room for blocks flying above the stacks */
+  flex-direction: column;
+  gap: 24px;
+}
+.play { flex: 1; min-width: 0; }
+
+.toolbar, #difficulty {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-#difficulty {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-bottom: 14px;
+.help { text-align: left; font-size: 14px; color: #aab0c8; }
+.help summary { cursor: pointer; user-select: none; }
+.help p { margin: 8px 0 0; line-height: 1.5; }
+
+@media (max-width: 720px) {
+  .layout { flex-direction: column; align-items: stretch; }
+  .sidebar { flex-basis: auto; }
+  .toolbar, #difficulty { flex-direction: row; flex-wrap: wrap; justify-content: center; }
 }
 #difficulty button {
   display: flex;
@@ -79,7 +88,8 @@ button:disabled { opacity: 0.4; cursor: default; }
   grid-template-columns: repeat(var(--cols, 8), 62px); /* --cols is set in game.js */
   gap: 36px 12px;
   justify-content: center;
-  min-height: 219px;
+  padding-top: 140px; /* room for blocks flying above the stacks */
+  min-height: 359px;
 }
 .loading { grid-column: 1 / -1; align-self: center; color: #aab0c8; white-space: nowrap; }
 
