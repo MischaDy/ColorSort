@@ -11,8 +11,9 @@
     <h1>MagicSort</h1>
     <p class="hint">Pick a stack, then pick a target. Blocks can only be placed on the same color (or on an empty stack). Sort every color into its own stack.</p>
 
+    <div id="difficulty" role="group" aria-label="Difficulty"></div>
+
     <div class="toolbar">
-      <span id="level">Level 1</span>
       <button id="undo" type="button">↶ Undo</button>
       <button id="restart" type="button">⟲ Restart</button>
       <button id="solve" type="button">💡 Show solution</button>
@@ -22,8 +23,8 @@
 
     <div id="win" aria-live="polite">
       <div class="win-inner">
-        <h2>Level complete! 🎉</h2>
-        <button id="next" type="button">Next level</button>
+        <h2>Puzzle solved! 🎉</h2>
+        <button id="next" type="button">New Level</button>
       </div>
     </div>
   </main>

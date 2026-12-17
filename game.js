@@ -1,8 +1,14 @@
 "use strict";
 
 const CAPACITY = 4;
-const NUM_COLORS = 6;
-const NUM_STACKS = 8;
+const FREE_STACKS = 2; // stacks that are empty at the end
+// Harder = more colors, i.e. more filled stacks.
+const DIFFICULTIES = [
+  { name: "Easy", colors: 4 },
+  { name: "Medium", colors: 6 },
+  { name: "Hard", colors: 8 },
+  { name: "Expert", colors: 10 },
+];
 const EMPTY_START_CHANCE = 0.12; // chance that a level starts with one empty stack
 const SECRET_CHANCE = 0.4; // chance that a (non-top) block starts as a secret block
 
@@ -14,9 +20,13 @@ const COLORS = [
   { bg: "#f5c33b", glyph: "◆" },
   { bg: "#a35ee8", glyph: "★" },
   { bg: "#ff8c42", glyph: "✚" },
+  { bg: "#f27fc4", glyph: "♥" },
+  { bg: "#33d1d6", glyph: "♣" },
+  { bg: "#a87450", glyph: "▼" },
+  { bg: "#dfe3ee", glyph: "✿" },
 ];
 
-// A state is an array of strings; each string is one stack, bottom -> top, one char per color ("0".."5").
+// A state is an array of strings; each string is one stack, bottom -> top, one char per color ("0".."9").
 
 /* ---------- Game logic ---------- */
 
@@ -46,34 +56,67 @@ function isSolved(state) {
   return state.every(s => s === "" || isStackDone(s));
 }
 
-/* ---------- Level generation (seeded + verified solvable) ---------- */
+/* ---------- Level generation (random + verified solvable) ---------- */
 
-function mulberry32(seed) {
-  return function () {
-    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function shuffle(arr, rnd) {
+function shuffle(arr) {
   for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(rnd() * (i + 1));
+    const j = Math.floor(Math.random() * (i + 1));
     [arr[i], arr[j]] = [arr[j], arr[i]];
   }
   return arr;
 }
 
-// Depth-first search with a node limit.
+// Binary min-heap on `.cost`.
+function heapPush(heap, item) {
+  let i = heap.length;
+  heap.push(item);
+  while (i > 0) {
+    const p = (i - 1) >> 1;
+    if (heap[p].cost <= item.cost) break;
+    heap[i] = heap[p];
+    i = p;
+  }
+  heap[i] = item;
+}
+
+function heapPop(heap) {
+  const top = heap[0];
+  const item = heap.pop();
+  if (heap.length) {
+    let i = 0;
+    for (;;) {
+      let c = 2 * i + 1;
+      if (c >= heap.length) break;
+      if (c + 1 < heap.length && heap[c + 1].cost < heap[c].cost) c++;
+      if (heap[c].cost >= item.cost) break;
+      heap[i] = heap[c];
+      i = c;
+    }
+    heap[i] = item;
+  }
+  return top;
+}
+
+// Lower is better: few color segments, many empty stacks, few moves so far.
+function estimate(st, depth) {
+  let cost = depth * 0.1;
+  for (const s of st) {
+    if (!s) { cost -= 0.5; continue; }
+    cost++;
+    for (let k = 1; k < s.length; k++) if (s[k] !== s[k - 1]) cost++;
+  }
+  return cost;
+}
+
+// Best-first search with a node limit.
 // Returns the list of moves [[from, to], ...] leading to a solved state, or null if none was found.
-function solve(start, nodeLimit = 200000) {
+function solve(start, nodeLimit = 40000) {
   const key = st => st.slice().sort().join("|");
   const seen = new Set([key(start)]);
-  const stack = [{ st: start, parent: null, move: null }];
+  const open = [{ st: start, parent: null, move: null, depth: 0, cost: 0 }];
   let nodes = 0;
-  while (stack.length) {
-    const node = stack.pop();
+  while (open.length) {
+    const node = heapPop(open);
     const st = node.st;
     if (isSolved(st)) {
       const path = [];
@@ -82,7 +125,6 @@ function solve(start, nodeLimit = 200000) {
     }
     if (++nodes > nodeLimit) return null;
 
-    const cand = [];
     for (let i = 0; i < st.length; i++) {
       const src = st[i];
       if (!src || isStackDone(src)) continue;
@@ -94,47 +136,51 @@ function solve(start, nodeLimit = 200000) {
         const k = key(nx);
         if (seen.has(k)) continue;
         seen.add(k);
-        // Moves that finish a stack or join same colors are explored first (pushed last).
-        const pri = (st[j] === "" ? 0 : 1) + (isStackDone(nx[j]) ? 2 : 0);
-        cand.push({ pri, node: { st: nx, parent: node, move: [i, j] } });
+        const depth = node.depth + 1;
+        heapPush(open, { st: nx, parent: node, move: [i, j], depth, cost: estimate(nx, depth) });
       }
     }
-    cand.sort((a, b) => a.pri - b.pri);
-    for (const c of cand) stack.push(c.node);
   }
   return null;
 }
 
-// Stack heights for the start: 24 blocks spread over 8 stacks (2..4 each, never exactly 1),
-// and only rarely one empty stack.
-function randomHeights(rnd) {
-  const h = Array(NUM_STACKS).fill(3);
-  for (let n = 0; n < 60; n++) {
-    const a = Math.floor(rnd() * NUM_STACKS);
-    const b = Math.floor(rnd() * NUM_STACKS);
+// Stack heights for the start: all blocks spread over the stacks (2..4 each, never exactly 1),
+// except for `empties` stacks that start empty.
+function randomHeights(colors, empties) {
+  const count = colors + FREE_STACKS;
+  const total = colors * CAPACITY;
+  const random = () => Math.floor(Math.random() * count);
+
+  const h = Array.from({ length: count }, (_, i) => Math.floor(total / count) + (i < total % count ? 1 : 0));
+  shuffle(h);
+  for (let n = 0; n < count * 8; n++) {
+    const a = random(), b = random();
     if (a !== b && h[a] > 2 && h[b] < CAPACITY) { h[a]--; h[b]++; }
   }
-  if (rnd() < EMPTY_START_CHANCE) {
-    const e = Math.floor(rnd() * NUM_STACKS);
+
+  const emptied = shuffle([...h.keys()]).slice(0, empties);
+  for (const e of emptied) {
     let left = h[e];
     h[e] = 0;
     while (left > 0) {
-      const t = Math.floor(rnd() * NUM_STACKS);
-      if (t !== e && h[t] < CAPACITY) { h[t]++; left--; }
+      const t = random();
+      if (!emptied.includes(t) && h[t] < CAPACITY) { h[t]++; left--; }
     }
   }
   return h;
 }
 
-function generateLevel(level) {
+function generateLevel(colors) {
   for (let attempt = 0; ; attempt++) {
-    const rnd = mulberry32(level * 7919 + attempt * 104729 + 1);
-
     const blocks = [];
-    for (let c = 0; c < NUM_COLORS; c++) for (let k = 0; k < CAPACITY; k++) blocks.push(String(c));
-    shuffle(blocks, rnd);
+    for (let c = 0; c < colors; c++) for (let k = 0; k < CAPACITY; k++) blocks.push(String(c));
+    shuffle(blocks);
 
-    const heights = randomHeights(rnd);
+    // Normally empty stacks are rare. If no solvable layout shows up, allow more of them,
+    // so that generation always finishes.
+    const rare = Math.random() < EMPTY_START_CHANCE ? 1 : 0;
+    const empties = attempt < 25 ? rare : attempt < 50 ? 1 : FREE_STACKS;
+    const heights = randomHeights(colors, empties);
     const state = [];
     let p = 0;
     for (const h of heights) {
@@ -147,7 +193,7 @@ function generateLevel(level) {
     if (!solution) continue;
 
     // Secret blocks: random, then reveal what is on top (plus same-colored neighbours below).
-    const hidden = state.map(s => [...s].map(() => rnd() < SECRET_CHANCE));
+    const hidden = state.map(s => [...s].map(() => Math.random() < SECRET_CHANCE));
     state.forEach((s, i) => {
       for (let k = s.length - 1; k >= 0 && s[k] === s[s.length - 1]; k--) hidden[i][k] = false;
     });
@@ -158,7 +204,7 @@ function generateLevel(level) {
 /* ---------- UI ---------- */
 
 const boardEl = document.getElementById("board");
-const levelEl = document.getElementById("level");
+const difficultyEl = document.getElementById("difficulty");
 const undoBtn = document.getElementById("undo");
 const restartBtn = document.getElementById("restart");
 const solveBtn = document.getElementById("solve");
@@ -166,7 +212,9 @@ const winEl = document.getElementById("win");
 const nextBtn = document.getElementById("next");
 const fxEl = document.getElementById("fx");
 
-let level = 1;
+let difficulty = 1; // index into DIFFICULTIES
+let gameId = 0; // incremented for every new puzzle
+let generating = false;
 let initial = [];
 let state = [];
 let history = []; // unlimited undo: { prev, from, to, m }
@@ -235,9 +283,18 @@ function runLength(s) {
 
 function updateButtons() {
   undoBtn.disabled = autoplay || history.length === 0;
-  restartBtn.disabled = autoplay;
+  restartBtn.disabled = autoplay || generating;
+  solveBtn.disabled = generating;
   solveBtn.textContent = autoplay ? "■ Stop" : "💡 Show solution";
-  levelEl.textContent = "Level " + level;
+  [...difficultyEl.children].forEach((b, i) => b.setAttribute("aria-pressed", i === difficulty));
+}
+
+// One row if all stacks fit, otherwise two rows.
+function layoutBoard() {
+  const n = stackEls.length;
+  if (!n) return;
+  const oneRow = n * 62 + (n - 1) * 12 <= boardEl.clientWidth;
+  boardEl.style.setProperty("--cols", oneRow ? n : Math.ceil(n / 2));
 }
 
 // Rebuild the board from `state` (no block animation, only a small fade-in).
@@ -253,6 +310,7 @@ function build(animateIn) {
     boardEl.appendChild(el);
     return el;
   });
+  layoutBoard();
   syncDone();
   updateSelection();
   updateButtons();
@@ -312,21 +370,22 @@ function moveBlocks(from, to, m) {
   const anims = moving.map((b, k) => {
     const dx = first[k].left - last[k].left;
     const dy = first[k].top - last[k].top;
-    const apex = Math.min(dy, rimTop - 18 - last[k].height - last[k].top);
+    const apex = Math.min(dy, rimTop - 6 - last[k].height - last[k].top);
 
-    // Path: straight up out of the source stack, a parabola across to above the target
-    // stack, then straight down into it (the walls are solid).
-    const bump = Math.min(30 + Math.abs(dx) * 0.1, 70); // extra height of the parabola
-    const pts = [];
-    const R = 8, P = 24, D = 8;
-    for (let n = 0; n <= R; n++) pts.push([dx, dy + (apex - dy) * (n / R)]);
-    for (let n = 1; n <= P; n++) {
-      const v = n / P;
-      pts.push([dx * (1 - v), apex - 4 * bump * v * (1 - v)]);
+    // Path: straight up out of the source stack, a flat half ellipse across, straight down into
+    // the target. A half ellipse is vertical at both ends, so it joins the straight parts without
+    // any sudden change of direction (and the solid walls are never crossed).
+    const radiusY = Math.min(Math.max(Math.abs(dx) * 0.22, 45), 80);
+    const pts = [[dx, dy]];
+    const N = 48;
+    for (let n = 0; n <= N; n++) {
+      const angle = Math.PI * n / N;
+      pts.push([dx * (1 + Math.cos(angle)) / 2, apex - radiusY * Math.sin(angle)]);
     }
-    for (let n = 1; n <= D; n++) pts.push([0, apex * (1 - n / D)]);
+    pts.push([0, 0]);
 
-    // Keyframe offsets proportional to the path length -> constant speed along the path.
+    // Keyframe offsets proportional to the path length; the easing below then accelerates
+    // and decelerates smoothly over the whole flight.
     const cum = [0];
     for (let n = 1; n < pts.length; n++) {
       cum.push(cum[n - 1] + Math.hypot(pts[n][0] - pts[n - 1][0], pts[n][1] - pts[n - 1][1]));
@@ -336,9 +395,9 @@ function moveBlocks(from, to, m) {
 
     b.style.zIndex = 10;
     const a = b.animate(frames, {
-      duration: 480 + total * 0.9,
+      duration: 550 + total * 0.9,
       delay: k * 150,
-      easing: "ease-in-out",
+      easing: "cubic-bezier(0.6, 0, 0.4, 1)", // clear ease-in and ease-out
       fill: "backwards",
     });
     b._flight = a;
@@ -428,19 +487,31 @@ function hideWin() {
 
 /* ---------- Interaction ---------- */
 
-function startLevel(n) {
-  level = n;
-  const lv = generateLevel(level);
-  initial = lv.state;
-  solution = lv.solution;
-  initialHidden = lv.hidden;
-  state = initial.slice();
-  history = [];
-  selected = null;
+function newGame() {
+  const id = ++gameId;
+  epoch++; // drop callbacks of flights that are still running
+  generating = true;
   autoplay = false;
   cancelAuto = true;
+  selected = null;
+  history = [];
+  state = [];
+  stackEls = [];
   hideWin();
-  build(true);
+  boardEl.innerHTML = '<p class="loading">Shuffling…</p>';
+  updateButtons();
+
+  // Short delay so the browser can paint before the (blocking) search for a solvable puzzle.
+  setTimeout(() => {
+    if (id !== gameId) return;
+    const puzzle = generateLevel(DIFFICULTIES[difficulty].colors);
+    initial = puzzle.state;
+    solution = puzzle.solution;
+    initialHidden = puzzle.hidden;
+    state = initial.slice();
+    generating = false;
+    build(true);
+  }, 40);
 }
 
 // Runs `from -> to` as a flight. Logic (state, DOM order) changes immediately, so further moves
@@ -477,7 +548,7 @@ function doMove(from, to) {
 }
 
 function onStackClick(i) {
-  if (autoplay || isSolved(state)) return;
+  if (autoplay || generating || isSolved(state)) return;
 
   if (selected === null) {
     if (state[i] !== "") { selected = i; updateSelection(); }
@@ -513,13 +584,13 @@ undoBtn.addEventListener("click", () => {
 // "Show solution": undo everything (animated), then play the solution move by move.
 solveBtn.addEventListener("click", async () => {
   if (autoplay) { cancelAuto = true; return; }
-  const myLevel = level;
+  const myGame = gameId;
   autoplay = true;
   cancelAuto = false;
   selected = null;
   updateSelection();
   updateButtons();
-  const stopped = () => cancelAuto || level !== myLevel;
+  const stopped = () => cancelAuto || gameId !== myGame;
 
   while (history.length && !stopped()) {
     await undoStep();
@@ -534,7 +605,7 @@ solveBtn.addEventListener("click", async () => {
     await doMove(i, j);
     await sleep(200);
   }
-  if (level === myLevel) {
+  if (gameId === myGame) {
     autoplay = false;
     updateButtons();
   }
@@ -549,6 +620,22 @@ restartBtn.addEventListener("click", () => {
   build(true);
 });
 
-nextBtn.addEventListener("click", () => startLevel(level + 1));
+nextBtn.addEventListener("click", newGame);
 
-startLevel(1);
+// Difficulty selector: name plus "signal bars"; choosing another one starts a new puzzle.
+DIFFICULTIES.forEach((d, i) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.title = `${d.colors} colors, ${d.colors + FREE_STACKS} stacks`;
+  const bars = DIFFICULTIES.map((_, k) => `<i class="${k <= i ? "on" : ""}"></i>`).join("");
+  b.innerHTML = `<span class="bars level-${i}">${bars}</span>${d.name}`;
+  b.addEventListener("click", () => {
+    if (difficulty === i) return;
+    difficulty = i;
+    newGame();
+  });
+  difficultyEl.appendChild(b);
+});
+
+window.addEventListener("resize", layoutBoard);
+newGame();

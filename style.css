@@ -13,7 +13,7 @@ body {
 
 main {
   width: 100%;
-  max-width: 760px;
+  max-width: 960px;
   padding: 24px 16px;
   text-align: center;
 }
@@ -28,7 +28,37 @@ h1 { margin: 0 0 8px; letter-spacing: 1px; }
   align-items: center;
   margin-bottom: 160px; /* room for blocks flying above the stacks */
 }
-#level { font-weight: 700; font-size: 18px; margin-right: 12px; }
+
+#difficulty {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+#difficulty button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: 2px solid #3d4570;
+  color: #aab0c8;
+}
+#difficulty button[aria-pressed="true"] {
+  background: #3d4570;
+  border-color: #ffd54a;
+  color: #fff;
+}
+.bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 16px; }
+.bars i { width: 4px; border-radius: 1px; background: rgba(255, 255, 255, 0.18); }
+.bars i:nth-child(1) { height: 7px; }
+.bars i:nth-child(2) { height: 10px; }
+.bars i:nth-child(3) { height: 13px; }
+.bars i:nth-child(4) { height: 16px; }
+.bars.level-0 i.on { background: #46c35f; }
+.bars.level-1 i.on { background: #f5c33b; }
+.bars.level-2 i.on { background: #ff8c42; }
+.bars.level-3 i.on { background: #e5484d; }
 
 button {
   font: inherit;
@@ -46,15 +76,12 @@ button:disabled { opacity: 0.4; cursor: default; }
 
 #board {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 36px 20px;
-  justify-items: center;
-  max-width: 520px;
-  margin: 0 auto;
+  grid-template-columns: repeat(var(--cols, 8), 62px); /* --cols is set in game.js */
+  gap: 36px 12px;
+  justify-content: center;
+  min-height: 219px;
 }
-@media (min-width: 700px) {
-  #board { grid-template-columns: repeat(8, 1fr); max-width: 760px; gap: 20px 12px; }
-}
+.loading { grid-column: 1 / -1; align-self: center; color: #aab0c8; white-space: nowrap; }
 
 .stack {
   width: 62px;
