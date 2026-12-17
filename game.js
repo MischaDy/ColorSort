@@ -2,6 +2,8 @@
 
 const CAPACITY = 4;
 const FREE_STACKS = 2; // stacks that are empty at the end
+const FLIGHT_MS = 750; // duration of one block flight
+const MAX_STACKS_PER_ROW = 6; // more stacks than this are split into two equal rows
 // Harder = more colors, i.e. more filled stacks.
 const DIFFICULTIES = [
   { name: "Easy", colors: 4 },
@@ -228,8 +230,6 @@ let initialHidden = []; // per stack, per block: true = secret at the start of t
 let autoplay = false; // true while "Show solution" is running
 let cancelAuto = false;
 
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-
 function paintBlock(b) {
   const col = COLORS[Number(b.dataset.color)];
   b.style.background = col.bg;
@@ -289,12 +289,14 @@ function updateButtons() {
   [...difficultyEl.children].forEach((b, i) => b.setAttribute("aria-pressed", i === difficulty));
 }
 
-// One row if all stacks fit, otherwise two rows.
+// Up to MAX_STACKS_PER_ROW stacks in one row, otherwise two equally long rows
+// (the number of stacks is always even). Very narrow windows wrap further.
 function layoutBoard() {
   const n = stackEls.length;
   if (!n) return;
-  const oneRow = n * 62 + (n - 1) * 12 <= boardEl.clientWidth;
-  boardEl.style.setProperty("--cols", oneRow ? n : Math.ceil(n / 2));
+  let cols = n > MAX_STACKS_PER_ROW ? n / 2 : n;
+  if (cols * 62 + (cols - 1) * 12 > boardEl.clientWidth) cols = Math.ceil(cols / 2);
+  boardEl.style.setProperty("--cols", cols);
 }
 
 // Rebuild the board from `state` (no block animation, only a small fade-in).
@@ -395,9 +397,9 @@ function moveBlocks(from, to, m) {
 
     b.style.zIndex = 10;
     const a = b.animate(frames, {
-      duration: 550 + total * 0.9,
+      duration: FLIGHT_MS, // same for every distance
       delay: k * 150,
-      easing: "cubic-bezier(0.6, 0, 0.4, 1)", // clear ease-in and ease-out
+      easing: "cubic-bezier(0.35, 0.1, 0.65, 0.9)", // gentle ease-in and ease-out
       fill: "backwards",
     });
     b._flight = a;
@@ -592,18 +594,13 @@ solveBtn.addEventListener("click", async () => {
   updateButtons();
   const stopped = () => cancelAuto || gameId !== myGame;
 
+  // No pauses: each flight starts as soon as the previous one has landed.
   while (history.length && !stopped()) {
     await undoStep();
-    await sleep(120);
   }
   for (const [i, j] of solution) {
     if (stopped()) break;
-    selected = i;
-    updateSelection();
-    await sleep(450);
-    if (stopped()) { selected = null; updateSelection(); break; }
     await doMove(i, j);
-    await sleep(200);
   }
   if (gameId === myGame) {
     autoplay = false;
