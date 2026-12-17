@@ -19,13 +19,14 @@
 
     <div id="board" aria-label="Game board"></div>
 
-    <div id="overlay" hidden>
-      <div class="dialog">
+    <div id="win" aria-live="polite">
+      <div class="win-inner">
         <h2>Level complete! 🎉</h2>
         <button id="next" type="button">Next level</button>
       </div>
     </div>
   </main>
+  <div id="fx" aria-hidden="true"></div>
   <script src="game.js"></script>
 </body>
 </html>
