@@ -105,14 +105,14 @@ function solve(start, nodeLimit = 200000) {
   return null;
 }
 
-// Stack heights for the start: 24 blocks spread over 8 stacks (1..4 each),
+// Stack heights for the start: 24 blocks spread over 8 stacks (2..4 each, never exactly 1),
 // and only rarely one empty stack.
 function randomHeights(rnd) {
   const h = Array(NUM_STACKS).fill(3);
   for (let n = 0; n < 60; n++) {
     const a = Math.floor(rnd() * NUM_STACKS);
     const b = Math.floor(rnd() * NUM_STACKS);
-    if (a !== b && h[a] > 1 && h[b] < CAPACITY) { h[a]--; h[b]++; }
+    if (a !== b && h[a] > 2 && h[b] < CAPACITY) { h[a]--; h[b]++; }
   }
   if (rnd() < EMPTY_START_CHANCE) {
     const e = Math.floor(rnd() * NUM_STACKS);
@@ -171,7 +171,8 @@ let initial = [];
 let state = [];
 let history = []; // unlimited undo: { prev, from, to, m }
 let selected = null;
-let busy = false; // true while blocks are flying
+let pending = []; // per stack: number of block animations currently flying from/to it
+let epoch = 0; // incremented whenever the board is rebuilt (stale animation callbacks are ignored)
 let stackEls = [];
 let winTimer = null;
 let solution = []; // moves from the initial state to the goal
@@ -201,14 +202,17 @@ function makeBlock(ch, secret) {
   return b;
 }
 
+// The color is revealed immediately (it is state); the pop animation starts a bit later,
+// once the blocks that covered it have lifted away.
 function revealBlock(b) {
   b.classList.remove("secret");
   paintBlock(b);
   b.animate([
-    { transform: "scaleX(0.1)" },
-    { transform: "scale(1.12)", offset: 0.65 },
     { transform: "scale(1)" },
-  ], { duration: 420, easing: "ease-out" });
+    { transform: "scaleX(0.1)", offset: 0.3 },
+    { transform: "scale(1.12)", offset: 0.7 },
+    { transform: "scale(1)" },
+  ], { duration: 420, delay: 250, easing: "ease-out" });
 }
 
 // Every stack: the top block is revealed, plus all directly below it with the same color (all at once).
@@ -230,15 +234,16 @@ function runLength(s) {
 }
 
 function updateButtons() {
-  undoBtn.disabled = busy || autoplay || history.length === 0;
-  restartBtn.disabled = busy || autoplay;
-  solveBtn.disabled = busy && !autoplay;
+  undoBtn.disabled = autoplay || history.length === 0;
+  restartBtn.disabled = autoplay;
   solveBtn.textContent = autoplay ? "■ Stop" : "💡 Show solution";
   levelEl.textContent = "Level " + level;
 }
 
 // Rebuild the board from `state` (no block animation, only a small fade-in).
 function build(animateIn) {
+  epoch++;
+  pending = Array(state.length).fill(0);
   boardEl.innerHTML = "";
   stackEls = state.map((s, i) => {
     const el = document.createElement("div");
@@ -271,9 +276,11 @@ function updateSelection() {
 }
 
 // Marks completed stacks; returns indices of stacks that just became complete.
+// Stacks with blocks still in flight are skipped until they have landed.
 function syncDone() {
   const newly = [];
   stackEls.forEach((el, i) => {
+    if (pending[i] > 0) return;
     const done = isStackDone(state[i]);
     if (done && !el.classList.contains("done")) newly.push(i);
     el.classList.toggle("done", done);
@@ -288,8 +295,10 @@ function moveBlocks(from, to, m) {
   const src = stackEls[from], dst = stackEls[to];
   const moving = [...src.children].slice(-m).reverse(); // top block first
 
+  // Blocks that are still flying from an earlier move start from where they currently are.
   const first = moving.map(b => b.getBoundingClientRect());
   moving.forEach(b => {
+    b.getAnimations().forEach(a => a.cancel());
     b.style.transition = "none"; // drop the lift instantly so measuring is exact
     b.classList.remove("lift");
   });
@@ -304,26 +313,41 @@ function moveBlocks(from, to, m) {
     const dx = first[k].left - last[k].left;
     const dy = first[k].top - last[k].top;
     const apex = Math.min(dy, rimTop - 18 - last[k].height - last[k].top);
-    b.style.zIndex = 10;
-    // Smooth round path: rise out of the stack, sweep across (overlapping phases give rounded corners), drop in.
-    const ss = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
-    const N = 30, frames = [];
-    for (let n = 0; n <= N; n++) {
-      const u = n / N;
-      const rise = ss(u / 0.38);
-      const sweep = ss((u - 0.28) / 0.44);
-      const fall = ss((u - 0.62) / 0.38);
-      const x = dx * (1 - sweep);
-      const y = dy + (apex - dy) * rise - apex * fall - 10 * Math.sin(Math.PI * u);
-      frames.push({ transform: `translate(${x}px, ${y}px)` });
+
+    // Path: straight up out of the source stack, a parabola across to above the target
+    // stack, then straight down into it (the walls are solid).
+    const bump = Math.min(30 + Math.abs(dx) * 0.1, 70); // extra height of the parabola
+    const pts = [];
+    const R = 8, P = 24, D = 8;
+    for (let n = 0; n <= R; n++) pts.push([dx, dy + (apex - dy) * (n / R)]);
+    for (let n = 1; n <= P; n++) {
+      const v = n / P;
+      pts.push([dx * (1 - v), apex - 4 * bump * v * (1 - v)]);
     }
-    const a = b.animate(frames, { duration: 800, delay: k * 170, easing: "linear", fill: "backwards" });
-    return a.finished.catch(() => {});
+    for (let n = 1; n <= D; n++) pts.push([0, apex * (1 - n / D)]);
+
+    // Keyframe offsets proportional to the path length -> constant speed along the path.
+    const cum = [0];
+    for (let n = 1; n < pts.length; n++) {
+      cum.push(cum[n - 1] + Math.hypot(pts[n][0] - pts[n - 1][0], pts[n][1] - pts[n - 1][1]));
+    }
+    const total = cum[cum.length - 1] || 1;
+    const frames = pts.map((p, n) => ({ transform: `translate(${p[0]}px, ${p[1]}px)`, offset: cum[n] / total }));
+
+    b.style.zIndex = 10;
+    const a = b.animate(frames, {
+      duration: 480 + total * 0.9,
+      delay: k * 150,
+      easing: "ease-in-out",
+      fill: "backwards",
+    });
+    b._flight = a;
+    return a.finished.then(() => {
+      if (b._flight === a) { b._flight = null; b.style.transition = ""; b.style.zIndex = ""; }
+    }, () => {});
   });
 
-  return Promise.all(anims).then(() => {
-    moving.forEach(b => { b.style.transition = ""; b.style.zIndex = ""; });
-  });
+  return Promise.all(anims);
 }
 
 /* ---------- Effects ---------- */
@@ -413,34 +437,47 @@ function startLevel(n) {
   state = initial.slice();
   history = [];
   selected = null;
-  busy = false;
   autoplay = false;
   cancelAuto = true;
   hideWin();
   build(true);
 }
 
-async function doMove(from, to) {
+// Runs `from -> to` as a flight. Logic (state, DOM order) changes immediately, so further moves
+// can be started while blocks are still flying; only the visuals (and celebrations) lag behind.
+// Returns a promise that resolves when this flight has landed.
+function runFlight(from, to, m) {
+  const myEpoch = epoch;
+  pending[from]++;
+  pending[to]++;
+  stackEls[from].classList.remove("done");
+  stackEls[to].classList.remove("done");
+  const flight = moveBlocks(from, to, m);
+  revealTops();
+  updateButtons();
+
+  return flight.then(() => {
+    if (epoch !== myEpoch) return; // board was rebuilt meanwhile
+    pending[from]--;
+    pending[to]--;
+    syncDone().forEach(celebrateStack);
+    if (isSolved(state) && pending.every(p => p === 0) && !winTimer && !winEl.classList.contains("show")) {
+      winTimer = setTimeout(celebrateLevel, 800);
+    }
+  });
+}
+
+function doMove(from, to) {
   const next = applyMove(state, from, to);
   const m = state[from].length - next[from].length;
   history.push({ prev: state, from, to, m });
   state = next;
   selected = null;
-  busy = true;
-  updateButtons();
-
-  await moveBlocks(from, to, m);
-
-  busy = false;
-  revealTops();
-  const newly = syncDone();
-  newly.forEach(celebrateStack);
-  updateButtons();
-  if (isSolved(state)) winTimer = setTimeout(celebrateLevel, 800);
+  return runFlight(from, to, m);
 }
 
 function onStackClick(i) {
-  if (busy || autoplay || isSolved(state)) return;
+  if (autoplay || isSolved(state)) return;
 
   if (selected === null) {
     if (state[i] !== "") { selected = i; updateSelection(); }
@@ -460,29 +497,22 @@ function onStackClick(i) {
   doMove(selected, i);
 }
 
-async function undoStep() {
+function undoStep() {
   hideWin();
   const entry = history.pop();
   state = entry.prev;
   selected = null;
-  busy = true;
-  updateButtons();
-  await moveBlocks(entry.to, entry.from, entry.m);
-  busy = false;
-  revealTops();
-  syncDone();
-  updateButtons();
+  return runFlight(entry.to, entry.from, entry.m);
 }
 
 undoBtn.addEventListener("click", () => {
-  if (busy || autoplay || !history.length) return;
+  if (autoplay || !history.length) return;
   undoStep();
 });
 
 // "Show solution": undo everything (animated), then play the solution move by move.
 solveBtn.addEventListener("click", async () => {
   if (autoplay) { cancelAuto = true; return; }
-  if (busy) return;
   const myLevel = level;
   autoplay = true;
   cancelAuto = false;
@@ -511,7 +541,7 @@ solveBtn.addEventListener("click", async () => {
 });
 
 restartBtn.addEventListener("click", () => {
-  if (busy || autoplay) return;
+  if (autoplay) return;
   hideWin();
   state = initial.slice();
   history = [];
