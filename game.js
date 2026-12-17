@@ -250,17 +250,26 @@ function makeBlock(ch, secret) {
   return b;
 }
 
-// The color is revealed immediately (it is state); the pop animation starts a bit later,
-// once the blocks that covered it have lifted away.
+// Flip in two halves: the block stays secret while it turns away (after the covering blocks
+// have lifted off), and only shows its color as it turns back.
 function revealBlock(b) {
-  b.classList.remove("secret");
-  paintBlock(b);
-  b.animate([
-    { transform: "scale(1)" },
-    { transform: "scaleX(0.1)", offset: 0.3 },
-    { transform: "scale(1.12)", offset: 0.7 },
-    { transform: "scale(1)" },
-  ], { duration: 420, delay: 250, easing: "ease-out" });
+  if (b._revealing) return;
+  b._revealing = true;
+  const show = () => {
+    b.classList.remove("secret");
+    paintBlock(b);
+  };
+  b.animate(
+    [{ transform: "scaleX(1)" }, { transform: "scaleX(0.05)" }],
+    { duration: 170, delay: 250, easing: "ease-in" }
+  ).finished.then(() => {
+    show();
+    b.animate([
+      { transform: "scaleX(0.05)" },
+      { transform: "scale(1.12)", offset: 0.65 },
+      { transform: "scale(1)" },
+    ], { duration: 270, easing: "ease-out" });
+  }, show); // cancelled because the block is already being moved again: just show the color
 }
 
 // Every stack: the top block is revealed, plus all directly below it with the same color (all at once).
