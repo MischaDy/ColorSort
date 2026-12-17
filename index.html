@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MagicSort</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>MagicSort</h1>
+    <p class="hint">Pick a stack, then pick a target. Blocks can only be placed on the same color (or on an empty stack). Sort every color into its own stack.</p>
+
+    <div class="toolbar">
+      <span id="level">Level 1</span>
+      <button id="undo" type="button">↶ Undo</button>
+      <button id="restart" type="button">⟲ Restart</button>
+    </div>
+
+    <div id="board" aria-label="Game board"></div>
+
+    <div id="overlay" hidden>
+      <div class="dialog">
+        <h2>Level complete! 🎉</h2>
+        <button id="next" type="button">Next level</button>
+      </div>
+    </div>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
