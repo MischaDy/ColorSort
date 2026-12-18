@@ -20,7 +20,7 @@ function createBlock(color, secret) {
   const block = document.createElement("div");
   block.className = "block";
   block.dataset.color = color;
-  block.innerHTML = OCTOPUS;
+  block.innerHTML = OCTOPUS + INK_CLOUD;
   if (secret) coverBlock(block);
   else paintBlock(block);
   return block;
@@ -28,12 +28,12 @@ function createBlock(color, secret) {
 
 function revealBlock(block) {
   block._flipping = true;
-  return flipReveal(block, () => paintBlock(block)).then(() => { block._flipping = false; });
+  return inkReveal(block, () => paintBlock(block)).then(() => { block._flipping = false; });
 }
 
 function hideBlock(block) {
   block._flipping = true;
-  flipHide(block, () => coverBlock(block)).then(() => { block._flipping = false; });
+  inkHide(block, () => coverBlock(block)).then(() => { block._flipping = false; });
 }
 
 /* ---------- Connections ---------- */
@@ -139,6 +139,7 @@ class Board {
     const starts = blocks.map(b => b.getBoundingClientRect());
     blocks.forEach(b => {
       b.getAnimations().forEach(a => a.cancel());
+      b._hiding?.forEach(a => a.cancel()); // moved again before the ink closed: stays visible
       b.style.transition = "none"; // drop the lift instantly so measuring is exact
       b.classList.remove("lift");
     });

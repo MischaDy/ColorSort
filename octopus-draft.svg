@@ -2,7 +2,7 @@
   <!-- Design draft, not used by the game yet. One octopus fits a 48 x 50 block; stacked blocks are 54 apart. -->
   <defs>
     <!-- Arms: each one is a dark stroke (outline) with a thinner colored stroke on top. -->
-    <path id="arm-up" d="M12 28C6 30 2.5 25 3.5 19C4.5 14 1.5 11 4 7.5C6.5 5 10 8 7.5 10.5"/>
+    <path id="arm-up" d="M12 25C8 21.5 4 22.5 3 26C2 29.5 1 32.5 3.5 34.5C6 36.5 9.5 34 7.2 31.8"/>
     <path id="arm-outer" d="M14 30C13 39 8 44 4.5 43C1.5 42 2 38 5 38.5"/>
     <path id="arm-inner" d="M20 31C21 39 20 46 16 47C13 47.5 12 44 15 43"/>
     <!-- Stretched versions, used for hooking -->

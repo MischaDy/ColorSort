@@ -56,34 +56,39 @@ function flyBlock(block, start, end, clearance, maxRadius, delay) {
   }, () => {});
 }
 
-/* ---------- Secret block flips ---------- */
+/* ---------- Ink clouds (secret blocks) ---------- */
 
-// Flip in two halves: the block stays secret while it turns away (after the covering blocks
-// have lifted off), and `show` reveals its color as it turns back.
-// Returns a promise that resolves when the flip is over.
-function flipReveal(block, show) {
-  return block.animate(
-    [{ transform: "scaleX(1)" }, { transform: "scaleX(0.05)" }],
-    { duration: 170, delay: 250, easing: "ease-in" }
-  ).finished.then(() => {
-    show();
-    return block.animate([
-      { transform: "scaleX(0.05)" },
-      { transform: "scale(1.12)", offset: 0.65 },
-      { transform: "scale(1)" },
-    ], { duration: 270, easing: "ease-out" }).finished;
-  }).catch(show); // cancelled because the block is already being moved again: just show the color
+// Cross-fades between the ink cloud and the octopus; the cloud spreads a little as it thins out.
+// Returns both animations, the cloud's first.
+function fadeInk(block, reveal, timing) {
+  const cloud = [{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.3)" }];
+  const octopus = [{ opacity: 0 }, { opacity: 1 }];
+  if (!reveal) {
+    cloud.reverse();
+    octopus.reverse();
+  }
+  return [
+    block.querySelector(".ink").animate(cloud, timing),
+    block.querySelector(".octopus").animate(octopus, timing),
+  ];
 }
 
-// The mirror image of flipReveal; `cover` turns the block secret again.
-function flipHide(block, cover) {
-  return block.animate(
-    [{ transform: "scaleX(1)" }, { transform: "scaleX(0.05)" }],
-    { duration: 170, easing: "ease-in" }
-  ).finished.then(() => {
+// `show` gives the block its color; the cloud stays until the covering blocks have lifted off.
+// Returns a promise that resolves when the cloud is gone.
+function inkReveal(block, show) {
+  show();
+  const [cloud] = fadeInk(block, true, { duration: 600, delay: 250, easing: "ease-in-out", fill: "backwards" });
+  return cloud.finished.catch(() => {});
+}
+
+// The reverse; `cover` turns the block secret once the cloud has closed around it.
+function inkHide(block, cover) {
+  const animations = fadeInk(block, false, { duration: 400, easing: "ease-in-out", fill: "forwards" });
+  block._hiding = animations;
+  return animations[0].finished.then(() => {
     cover();
-    return block.animate([{ transform: "scaleX(0.05)" }, { transform: "scaleX(1)" }], { duration: 200, easing: "ease-out" }).finished;
-  }).catch(() => {});
+    animations.forEach(a => a.cancel()); // the secret styles take over
+  }).catch(() => {}); // cancelled because the block is being moved again
 }
 
 /* ---------- Connecting blocks ---------- */

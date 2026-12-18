@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 560" width="520" height="560" font-family="system-ui, sans-serif" font-size="14">
   <!-- Design draft: extra happy octopus for a full stack. Same body and arms as octopus.js, only the face differs. -->
   <defs>
-    <path id="up-rest" d="M12 28C6 30 2.5 25 3.5 19C4.5 14 1.5 11 4 7.5C6.5 5 10 8 7.5 10.5"/>
+    <path id="up-rest" d="M12 25C8 21.5 4 22.5 3 26C2 29.5 1 32.5 3.5 34.5C6 36.5 9.5 34 7.2 31.8"/>
     <path id="up-hooked" d="M14 28C13.5 24 14.4 20.25 15.4 16.4C16.4 12.5 17.5 8.5 17.5 4C17.5 -6 10 -5 10 6"/>
     <path id="down-rest" d="M14 30C13 39 8 44 4.5 43C1.5 42 2 38 5 38.5"/>
     <path id="down-hooked" d="M14 30C12 40 7 43 7 52C7 62 15 62 14.5 51"/>

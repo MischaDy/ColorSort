@@ -185,16 +185,18 @@ button:disabled { opacity: 0.4; cursor: default; }
 .stack.done .happy { opacity: 1; transition: opacity 0.1s 0.36s; }
 .stack.done .calm { opacity: 0; transition: opacity 0.1s 0.36s; }
 
-/* Secret blocks: a faceless octopus with a question mark, the same for every color */
-.block.secret { --color: #566091; }
-.block.secret .face { display: none; }
-.block.secret::after {
-  content: "?";
+/* Secret blocks: hidden in a cloud of ink with a question mark, the same for every color */
+.ink {
   position: absolute;
-  top: 7px;
-  font: 700 20px/26px system-ui, sans-serif;
-  color: rgba(255, 255, 255, 0.8);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  opacity: 0;
 }
+.block.secret .ink { opacity: 1; }
+.block.secret .octopus { opacity: 0; }
 
 @keyframes shake {
   0%, 100% { transform: translateX(0); }

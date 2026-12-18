@@ -8,7 +8,7 @@
 // kind of segments, so one can be morphed into the other.
 const ARMS = {
   up: {
-    rest: "M12 28C6 30 2.5 25 3.5 19C4.5 14 1.5 11 4 7.5C6.5 5 10 8 7.5 10.5",
+    rest: "M12 25C8 21.5 4 22.5 3 26C2 29.5 1 32.5 3.5 34.5C6 36.5 9.5 34 7.2 31.8",
     hooked: "M14 28C13.5 24 14.4 20.25 15.4 16.4C16.4 12.5 17.5 8.5 17.5 4C17.5 -6 10 -5 10 6",
   },
   down: {
@@ -29,6 +29,22 @@ function armLayer(layer) {
 // The arch of the lower block's arm once more, drawn over the tip of the upper block (54px above),
 // so that the two hooks are really linked.
 const LINK_ARCH = `<path class="outline" d="M16.8 0C15.8 -4 12.5 -4.5 11 -2"/><path class="skin" d="M17 0.7C16 -4 12.5 -4.5 10.8 -1.5"/>`;
+
+// The ink cloud that hides a secret octopus: overlapping circles [x, y, radius].
+const INK_PUFFS = [[24, 27, 17], [12, 22, 9], [36, 21, 10], [14, 36, 10], [34, 36, 11], [24, 13, 10], [24, 40, 9],
+  [5, 44, 2], [43, 8, 1.8]];
+
+// `grow` enlarges the circles, so that a first layer shows as a rim around the second one.
+function inkLayer(fill, grow) {
+  return `<g fill="${fill}">${INK_PUFFS.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r + grow}"/>`).join("")}</g>`;
+}
+
+const INK_CLOUD = `<svg class="ink" viewBox="0 0 48 50" aria-hidden="true">
+  ${inkLayer("#565c8c", 1.2)}
+  ${inkLayer("#12132a", 0)}
+  <path d="M10 24C10 16 18 13 23 16M39 31C39 39 31 43 26 40" fill="none" stroke="#2c2f55" stroke-width="3" stroke-linecap="round"/>
+  <text x="24" y="33" text-anchor="middle" font-family="system-ui, sans-serif" font-size="19" font-weight="700" fill="#c4c8e6">?</text>
+</svg>`;
 
 const OCTOPUS = `<svg class="octopus" viewBox="0 0 48 50" aria-hidden="true">
   ${armLayer("outline")}
