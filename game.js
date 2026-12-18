@@ -12,7 +12,7 @@ const board = new Board(document.getElementById("board"), onStackClick);
 
 /* ---------- Saved difficulty ---------- */
 
-const DIFFICULTY_KEY = "magicsort.difficulty";
+const DIFFICULTY_KEY = "colorsort.difficulty";
 
 // Storage may be blocked by the browser, hence try/catch.
 function loadDifficulty() {

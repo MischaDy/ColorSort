@@ -1,4 +1,4 @@
-# MagicSort
+# ColorSort
 
 Local browser puzzle game (plain HTML/CSS/JS, no build step, no dependencies). Open `index.html` directly.
 
