@@ -21,7 +21,7 @@ Local browser puzzle game (plain HTML/CSS/JS, no build step, no dependencies). O
 - More than 6 stacks: two equally long rows.
 - "Puzzle solved" and "New Level" appear below the stacks, not as a popup.
 - Stacks have solid walls and an open top (no dashed line), rim flush with the top of the 4th block.
-- Same-colored blocks lying on each other merge into one shape (no gap, no rounded corners between them). Secret blocks only once revealed, flying blocks only after landing. Merging is animated from the middle outwards, separating is the reverse; flying blocks come apart one after the other, each right before take-off.
+- Same-colored blocks lying on each other merge into one shape (no gap, no rounded corners between them). Secret blocks only once revealed, flying blocks only after landing. Merging is animated from the top and bottom towards the middle, separating is the reverse; flying blocks come apart one after the other, each right before take-off.
 - Block symbols are not selectable. No loading or "Shuffling" screen.
 
 **Animations**

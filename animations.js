@@ -86,10 +86,15 @@ function flipHide(block, cover) {
 
 /* ---------- Merging blocks ---------- */
 
-const JOINT_CLOSED = { clipPath: "inset(0 0%)" };
-const JOINT_OPEN = { clipPath: "inset(0 50%)" };
+// The visible part of a joint: two strips, one from its top edge and one from its bottom edge,
+// each `h` percent high.
+function jointStrips(h) {
+  return { clipPath: `polygon(0 0, 100% 0, 100% ${h}%, 0 ${h}%, 0 ${100 - h}%, 100% ${100 - h}%, 100% 100%, 0 100%)` };
+}
+const JOINT_CLOSED = jointStrips(50);
+const JOINT_OPEN = jointStrips(0);
 
-// The connection grows from the middle outwards.
+// The connection grows from the top and the bottom towards the middle.
 function growJoint(joint) {
   joint.animate([JOINT_OPEN, JOINT_CLOSED], { duration: MERGE_MS, easing: "ease-in-out" });
 }
