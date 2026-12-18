@@ -19,20 +19,19 @@ const EMPTY_START_CHANCE = 0.12; // chance that a level starts with one empty st
 const SECRET_CHANCE = 0.4; // chance that a (non-top) block starts as a secret block
 
 const FLIGHT_MS = 750; // duration of one block flight, same for every distance
-const BLOCK_STAGGER_MS = 150; // delay between the blocks of one move
+const JOIN_MS = 360; // two blocks growing together (or coming apart)
 const REWIND_STEP_MS = 90; // pause between two undo steps on restart
 const WIN_DELAY_MS = 800; // pause before the level celebration
 
-// Color + glyph (glyph helps distinguish colors without relying on color vision alone).
 const COLORS = [
-  { bg: "#e5484d", glyph: "●" },
-  { bg: "#3e8ef7", glyph: "■" },
-  { bg: "#46c35f", glyph: "▲" },
-  { bg: "#f5c33b", glyph: "◆" },
-  { bg: "#a35ee8", glyph: "★" },
-  { bg: "#ff8c42", glyph: "✚" },
-  { bg: "#f27fc4", glyph: "♥" },
-  { bg: "#33d1d6", glyph: "♣" },
-  { bg: "#a87450", glyph: "▼" },
-  { bg: "#dfe3ee", glyph: "✿" },
+  "#e5484d",
+  "#3e8ef7",
+  "#46c35f",
+  "#f5c33b",
+  "#a35ee8",
+  "#ff8c42",
+  "#f27fc4",
+  "#33d1d6",
+  "#a87450",
+  "#dfe3ee",
 ];

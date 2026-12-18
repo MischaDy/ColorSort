@@ -7,8 +7,8 @@
 // Path relative to the landing position: straight up out of the source stack, a flat half ellipse
 // across, straight down into the target. A half ellipse is vertical at both ends, so it joins the
 // straight parts without any sudden change of direction (and the solid walls are never crossed).
-function flightPath(dx, dy, apex) {
-  const radiusY = Math.min(Math.max(Math.abs(dx) * 0.22, 45), 80);
+function flightPath(dx, dy, apex, maxRadius) {
+  const radiusY = Math.min(Math.max(Math.abs(dx) * 0.22, 45), 80, maxRadius);
   const points = [[dx, dy]];
   const STEPS = 48;
   for (let n = 0; n <= STEPS; n++) {
@@ -32,15 +32,16 @@ function pathKeyframes(points) {
 }
 
 // Animates `block`, which already sits at its new place (rect `end`), from rect `start` to there.
-// `rimTop` is the screen y of the stack walls the block has to clear.
+// `clearance` is the y offset (relative to the landing position) at which the whole moving tower is
+// above the stack walls; all blocks of a tower get the same values and therefore stay together.
 // Returns a promise that resolves when the flight is over (also if a later move takes over).
-function flyBlock(block, start, end, rimTop, delay) {
+function flyBlock(block, start, end, clearance, maxRadius, delay) {
   const dx = start.left - end.left;
   const dy = start.top - end.top;
-  const apex = Math.min(dy, rimTop - 6 - end.height - end.top);
+  const apex = Math.min(dy, clearance);
 
   block.style.zIndex = 10;
-  const flight = block.animate(pathKeyframes(flightPath(dx, dy, apex)), {
+  const flight = block.animate(pathKeyframes(flightPath(dx, dy, apex, maxRadius)), {
     duration: FLIGHT_MS,
     delay,
     easing: "cubic-bezier(0.35, 0.1, 0.65, 0.9)", // gentle ease-in and ease-out
@@ -59,29 +60,49 @@ function flyBlock(block, start, end, rimTop, delay) {
 
 // Flip in two halves: the block stays secret while it turns away (after the covering blocks
 // have lifted off), and `show` reveals its color as it turns back.
+// Returns a promise that resolves when the flip is over.
 function flipReveal(block, show) {
-  block.animate(
+  return block.animate(
     [{ transform: "scaleX(1)" }, { transform: "scaleX(0.05)" }],
     { duration: 170, delay: 250, easing: "ease-in" }
   ).finished.then(() => {
     show();
-    block.animate([
+    return block.animate([
       { transform: "scaleX(0.05)" },
       { transform: "scale(1.12)", offset: 0.65 },
       { transform: "scale(1)" },
-    ], { duration: 270, easing: "ease-out" });
-  }, show); // cancelled because the block is already being moved again: just show the color
+    ], { duration: 270, easing: "ease-out" }).finished;
+  }).catch(show); // cancelled because the block is already being moved again: just show the color
 }
 
 // The mirror image of flipReveal; `cover` turns the block secret again.
 function flipHide(block, cover) {
-  block.animate(
+  return block.animate(
     [{ transform: "scaleX(1)" }, { transform: "scaleX(0.05)" }],
     { duration: 170, easing: "ease-in" }
   ).finished.then(() => {
     cover();
-    block.animate([{ transform: "scaleX(0.05)" }, { transform: "scaleX(1)" }], { duration: 200, easing: "ease-out" });
-  }, () => {});
+    return block.animate([{ transform: "scaleX(0.05)" }, { transform: "scaleX(1)" }], { duration: 200, easing: "ease-out" }).finished;
+  }).catch(() => {});
+}
+
+/* ---------- Connecting blocks ---------- */
+
+// First the roots grow across the gap and meet, then the color closes it from the middle outwards.
+// With `connect` = false the same is played backwards.
+// Returns a promise that resolves when the animation is over.
+function animateJoint(joint, connect) {
+  const part = (el, keyframes, start, end) => el.animate(keyframes, {
+    delay: connect ? start : JOIN_MS - end,
+    duration: end - start,
+    direction: connect ? "normal" : "reverse",
+    easing: "ease-in-out",
+    fill: "both",
+  });
+  joint.querySelectorAll("path").forEach(
+    path => part(path, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], 0, JOIN_MS * 0.6));
+  return part(joint.querySelector(".joint-fill"),
+    [{ clipPath: "inset(0 50%)" }, { clipPath: "inset(0 0%)" }], JOIN_MS * 0.45, JOIN_MS).finished;
 }
 
 /* ---------- Board ---------- */
@@ -121,35 +142,39 @@ function burst(x, y, color, count, distance) {
   }
 }
 
-// Small celebration when a stack is completed.
+// Small celebration when a stack is completed, right after its blocks have connected.
+// The stack is one tower by then, so all blocks hop together.
 function celebrateStack(el, color) {
   el.animate(
     [{ boxShadow: `0 0 0 0 ${color}` }, { boxShadow: "0 0 0 16px transparent" }],
-    { duration: 700, easing: "ease-out" }
+    { duration: 700, delay: JOIN_MS, easing: "ease-out" }
   );
-  [...el.children].forEach((b, k) => b.animate([
-    { transform: "translateY(0) scale(1)" },
-    { transform: "translateY(-14px) scale(1.12)", offset: 0.4 },
-    { transform: "translateY(0) scale(1)" },
-  ], { duration: 480, delay: k * 70, easing: "ease-out" }));
-  const r = el.getBoundingClientRect();
-  burst(r.left + r.width / 2, r.top + r.height / 2, color, 14, 70);
+  [...el.children].forEach(b => b.animate([
+    { transform: "translateY(0)" },
+    { transform: "translateY(-14px)", offset: 0.4 },
+    { transform: "translateY(0)" },
+  ], { duration: 480, delay: JOIN_MS, easing: "ease-out" }));
+  setTimeout(() => {
+    if (!el.isConnected) return; // a new puzzle was started meanwhile
+    const r = el.getBoundingClientRect();
+    burst(r.left + r.width / 2, r.top + r.height / 2, color, 14, 70);
+  }, JOIN_MS);
 }
 
 // Wave through the finished stacks.
 function waveStacks(stacks) {
-  stacks.forEach((el, i) => [...el.children].forEach((b, k) => b.animate([
-    { transform: "translateY(0) rotate(0)" },
-    { transform: "translateY(-20px) rotate(-6deg)", offset: 0.35 },
-    { transform: "translateY(0) rotate(0)" },
-  ], { duration: 600, delay: i * 90 + k * 40, easing: "ease-in-out" })));
+  stacks.forEach((el, i) => [...el.children].forEach(b => b.animate([
+    { transform: "translateY(0)" },
+    { transform: "translateY(-20px)", offset: 0.35 },
+    { transform: "translateY(0)" },
+  ], { duration: 600, delay: i * 90, easing: "ease-in-out" })));
 }
 
 function rainConfetti() {
   const width = window.innerWidth;
   const fall = window.innerHeight + 60;
   for (let n = 0; n < 110; n++) {
-    const color = COLORS[n % COLORS.length].bg;
+    const color = COLORS[n % COLORS.length];
     const size = 7 + Math.random() * 7;
     const sway = (Math.random() - 0.5) * 240;
     spawnParticle(

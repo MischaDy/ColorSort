@@ -73,7 +73,7 @@ function runFlight(from, to, count) {
 
   return landed.then(() => {
     if (gameId !== myGame) return; // the board was rebuilt meanwhile
-    board.markDone(state).forEach(i => celebrateStack(board.stacks[i], COLORS[Number(state[i][0])].bg));
+    board.markDone(state).forEach(i => celebrateStack(board.stacks[i], COLORS[Number(state[i][0])]));
     if (isSolved(state) && board.isIdle() && !winTimer && !winEl.classList.contains("show")) {
       winTimer = setTimeout(showWin, WIN_DELAY_MS);
     }

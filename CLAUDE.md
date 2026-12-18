@@ -21,10 +21,15 @@ Local browser puzzle game (plain HTML/CSS/JS, no build step, no dependencies). O
 - More than 6 stacks: two equally long rows.
 - "Puzzle solved" and "New Level" appear below the stacks, not as a popup.
 - Stacks have solid walls and an open top (no dashed line), rim flush with the top of the 4th block.
-- Block symbols are not selectable. No loading or "Shuffling" screen.
+- The "?" on blocks is not selectable. No loading or "Shuffling" screen.
+
+**Blocks**
+- No symbols: every block carries the same drawing of roots running from top to bottom.
+- Same-colored blocks lying on each other connect (the roots grow together) into one bigger block, which then moves as one tower. Secret blocks connect only once revealed.
+- Undo plays the connecting animation backwards.
 
 **Animations**
-- Blocks fly out of and into stacks from the top on a smooth flat half ellipse, gentle ease-in/out, same duration for any distance. The top block goes first and lands lowest.
+- Blocks fly out of and into stacks from the top on a smooth flat half ellipse, gentle ease-in/out, same duration for any distance. A tower flies as a whole and keeps its orientation.
 - Further moves can be made while blocks are flying; flights may overlap.
 - "Show solution": first rewinds like repeated Undo, then plays the solution without pauses; can be stopped.
 - Restart looks like pressing Undo in very quick succession.
@@ -39,12 +44,14 @@ Classic scripts sharing one global scope (not ES modules, so that `file://` work
 | `config.js` | constants, colors, difficulties, timings |
 | `rules.js` | pure game rules |
 | `generator.js` | solver (best-first, node limit) and level generation |
-| `animations.js` | all Web Animations: flight, secret flips, celebrations |
-| `board.js` | DOM of stacks and blocks (`Board` class) |
+| `animations.js` | all Web Animations: flight, secret flips, connecting, celebrations |
+| `roots.js` | SVG markup of the roots and of the joint between two blocks |
+| `board.js` | DOM of stacks and blocks (`Board` class), connections between blocks |
 | `game.js` | game state, moves, controls; loaded last |
 
 Things that are easy to break:
 - State is an array of strings, one per stack, bottom to top, one char per color. It is never mutated (undo keeps the old arrays).
 - On a move, state and DOM order change **immediately**; only the visuals lag. `Board.pending` delays the "done" marking until blocks have landed.
+- A connection is a `.joint` child of the upper block. It only appears once both blocks rest (`joinStack`). Blocks of a tower must get identical flight keyframes, or the tower tears apart (same for hops in celebrations).
 - Async work (flights, restart, solution) checks `gameId` to stop after a new puzzle was started.
 - `--flight-room` in `style.css` is the headroom flying blocks need; the sidebar uses it too to stay centered with the stacks.

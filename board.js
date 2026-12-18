@@ -7,36 +7,74 @@
 
 // dataset.color always holds the true color, also while the block is secret.
 function paintBlock(block) {
-  const color = COLORS[Number(block.dataset.color)];
   block.classList.remove("secret");
-  block.style.background = color.bg;
-  block.textContent = color.glyph;
+  block.style.setProperty("--color", COLORS[Number(block.dataset.color)]);
 }
 
 function coverBlock(block) {
   block.classList.add("secret");
-  block.style.background = "";
-  block.textContent = "?";
+  block.style.removeProperty("--color");
 }
 
 function createBlock(color, secret) {
   const block = document.createElement("div");
   block.className = "block";
   block.dataset.color = color;
+  block.innerHTML = BLOCK_ROOTS;
   if (secret) coverBlock(block);
   else paintBlock(block);
   return block;
 }
 
 function revealBlock(block) {
-  if (block._revealing) return;
-  block._revealing = true;
-  flipReveal(block, () => paintBlock(block));
+  block._flipping = true;
+  return flipReveal(block, () => paintBlock(block)).then(() => { block._flipping = false; });
 }
 
 function hideBlock(block) {
-  block._revealing = false;
-  flipHide(block, () => coverBlock(block));
+  block._flipping = true;
+  flipHide(block, () => coverBlock(block)).then(() => { block._flipping = false; });
+}
+
+/* ---------- Connections ---------- */
+
+// `block._joint` connects a block with the one below it. A tower is a run of connected blocks.
+
+// A block can only get connected while it shows its color and rests in its place.
+function isSettled(block) {
+  return !block._flight && !block._flipping && !block.classList.contains("secret");
+}
+
+function joinBlock(block, animate) {
+  if (block._joint) return;
+  const joint = document.createElement("div");
+  joint.className = "joint";
+  joint.innerHTML = JOINT_PARTS;
+  block.appendChild(joint);
+  block._joint = joint;
+  if (animate) animateJoint(joint, true).catch(() => {});
+}
+
+// Returns whether there was a connection to take apart.
+function unjoinBlock(block) {
+  const joint = block._joint;
+  if (!joint) return false;
+  block._joint = null;
+  const remove = () => joint.remove();
+  animateJoint(joint, false).then(remove, remove);
+  return true;
+}
+
+// Connects all neighbours of the same color in a stack. Blocks that are still flying or flipping are
+// skipped; this is called again when they are done.
+function joinStack(stack, animate) {
+  const blocks = [...stack.children];
+  for (let k = 1; k < blocks.length; k++) {
+    const block = blocks[k], below = blocks[k - 1];
+    if (block.dataset.color === below.dataset.color && isSettled(block) && isSettled(below)) {
+      joinBlock(block, animate);
+    }
+  }
 }
 
 /* ---------- Board ---------- */
@@ -59,6 +97,7 @@ class Board {
       stack.append(...[...s].map((color, k) => createBlock(color, secrets[i][k])));
       stack.addEventListener("click", () => this.onStackClick(i));
       this.el.appendChild(stack);
+      joinStack(stack, false);
       return stack;
     });
     this.layout();
@@ -89,11 +128,12 @@ class Board {
   }
 
   // Moves the top `count` blocks from stack `from` to stack `to` and animates the flight (FLIP).
-  // The topmost block goes first and lands lowest on the target.
+  // They fly together and keep their order. A connection to the blocks that stay comes apart before
+  // the take-off, and they connect to matching blocks after landing.
   // Returns a promise that resolves when the blocks have landed.
   move(from, to, count) {
     const src = this.stacks[from], dst = this.stacks[to];
-    const blocks = [...src.children].slice(-count).reverse(); // top block first
+    const blocks = [...src.children].slice(-count); // bottom -> top
     const pending = this.pending;
     pending[from]++;
     pending[to]++;
@@ -107,15 +147,22 @@ class Board {
       b.style.transition = "none"; // drop the lift instantly so measuring is exact
       b.classList.remove("lift");
     });
-    dst.append(...blocks); // first appended = lowest slot
+    const delay = unjoinBlock(blocks[0]) ? JOIN_MS : 0;
+    dst.append(...blocks);
     const ends = blocks.map(b => b.getBoundingClientRect());
 
     const rimTop = Math.min(src.getBoundingClientRect().top, dst.getBoundingClientRect().top);
-    const flights = blocks.map((b, k) => flyBlock(b, starts[k], ends[k], rimTop, k * BLOCK_STAGGER_MS));
+    const bottom = ends[0].bottom;
+    const clearance = rimTop - 6 - bottom;
+    // Tall towers fly a flatter curve, so that they don't leave the room above the board.
+    const flightRoom = parseFloat(getComputedStyle(this.el).paddingTop);
+    const maxRadius = Math.max(24, flightRoom + 16 - (bottom - ends[count - 1].top));
+    const flights = blocks.map((b, k) => flyBlock(b, starts[k], ends[k], clearance, maxRadius, delay));
 
     return Promise.all(flights).then(() => {
       pending[from]--;
       pending[to]--;
+      joinStack(dst, true);
     });
   }
 
@@ -124,17 +171,22 @@ class Board {
   }
 
   // Reveals each top block plus all directly below it with the same color (all at once).
+  // Once revealed, they connect.
   revealTops(state) {
     this.stacks.forEach((stack, i) => {
       const top = [...stack.children].slice(state[i].length - topRun(state[i]));
-      top.filter(b => b.classList.contains("secret")).forEach(revealBlock);
+      top.filter(b => b.classList.contains("secret") && !b._flipping)
+        .forEach(b => revealBlock(b).then(() => joinStack(b.parentElement, true)));
     });
   }
 
-  // Turns the blocks that started as secret face down again.
+  // Turns the blocks that started as secret face down again (and disconnects them).
   restoreSecrets(secrets) {
     this.stacks.forEach((stack, i) => [...stack.children].forEach((b, k) => {
-      if (secrets[i][k] && !b.classList.contains("secret")) hideBlock(b);
+      if (!secrets[i][k] || b.classList.contains("secret")) return;
+      unjoinBlock(b);
+      if (b.nextElementSibling) unjoinBlock(b.nextElementSibling);
+      hideBlock(b);
     }));
   }
 
