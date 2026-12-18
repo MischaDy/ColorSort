@@ -21,14 +21,25 @@ main {
 h1 { margin: 0 0 24px; letter-spacing: 1px; }
 
 /* Controls on the left, board on the right */
-.layout { display: flex; gap: 32px; align-items: flex-start; }
+.layout {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  column-gap: 32px;
+}
+/* Buttons and stacks share the same horizontal center line: both are centered in the first row,
+   and the sidebar gets the same top offset as the flight space above the stacks. */
 .sidebar {
-  flex: 0 0 200px;
+  grid-area: 1 / 1;
+  align-self: center;
+  margin-top: 140px; /* = padding-top of #board */
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 48px; /* between difficulty and game buttons */
 }
-.play { flex: 1; min-width: 0; }
+.play { display: contents; }
+#board { grid-area: 1 / 2; align-self: center; }
+#win { grid-area: 2 / 2; }
 
 .toolbar, #difficulty {
   display: flex;
@@ -36,13 +47,24 @@ h1 { margin: 0 0 24px; letter-spacing: 1px; }
   gap: 8px;
 }
 
-.help { text-align: left; font-size: 14px; color: #aab0c8; }
+/* Out of flow, so opening it does not move the buttons off the center line. */
+.help {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin-top: 24px;
+  text-align: left;
+  font-size: 14px;
+  color: #aab0c8;
+}
 .help summary { cursor: pointer; user-select: none; }
 .help p { margin: 8px 0 0; line-height: 1.5; }
 
 @media (max-width: 720px) {
-  .layout { flex-direction: column; align-items: stretch; }
-  .sidebar { flex-basis: auto; }
+  .layout { display: flex; flex-direction: column; }
+  .sidebar { margin-top: 0; gap: 16px; }
+  .help { position: static; margin-top: 0; text-align: center; }
   .toolbar, #difficulty { flex-direction: row; flex-wrap: wrap; justify-content: center; }
 }
 #difficulty button {

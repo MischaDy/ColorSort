@@ -628,7 +628,7 @@ restartBtn.addEventListener("click", () => {
 
 nextBtn.addEventListener("click", newGame);
 
-// Difficulty selector: name plus "signal bars"; choosing another one starts a new puzzle.
+// Difficulty selector: name plus "signal bars"; every click starts a new puzzle of that difficulty.
 DIFFICULTIES.forEach((d, i) => {
   const b = document.createElement("button");
   b.type = "button";
@@ -636,7 +636,6 @@ DIFFICULTIES.forEach((d, i) => {
   const bars = DIFFICULTIES.map((_, k) => `<i class="${k <= i ? "on" : ""}"></i>`).join("");
   b.innerHTML = `<span class="bars level-${i}">${bars}</span>${d.name}`;
   b.addEventListener("click", () => {
-    if (difficulty === i) return;
     difficulty = i;
     newGame();
   });
