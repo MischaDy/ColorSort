@@ -19,6 +19,7 @@ const EMPTY_START_CHANCE = 0.12; // chance that a level starts with one empty st
 const SECRET_CHANCE = 0.4; // chance that a (non-top) block starts as a secret block
 
 const FLIGHT_MS = 750; // duration of one block flight, same for every distance
+const INK_REVEAL_MS = 1400; // an ink cloud dissolving from a secret block
 const JOIN_MS = 360; // two blocks growing together (or coming apart)
 const REWIND_STEP_MS = 90; // pause between two undo steps on restart
 const WIN_DELAY_MS = 800; // pause before the level celebration

@@ -185,7 +185,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .stack.done .happy { opacity: 1; transition: opacity 0.1s 0.36s; }
 .stack.done .calm { opacity: 0; transition: opacity 0.1s 0.36s; }
 
-/* Secret blocks: hidden in a cloud of ink with a question mark, the same for every color */
+/* Secret blocks: hidden in a cloud of ink, the same for every color */
 .ink {
   position: absolute;
   inset: 0;

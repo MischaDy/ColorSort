@@ -11,7 +11,7 @@ Local browser puzzle game (plain HTML/CSS/JS, no build step, no dependencies). O
 - Stacks of max. 4 colored blocks. A move takes all same-colored top blocks (as many as fit, the rest stays), onto the same color or an empty stack.
 - Goal: every stack single-colored and full, 2 stacks empty.
 - Levels are random and always solvable. Start stacks hold at least 2 blocks or are empty; empty start stacks are rare.
-- Secret blocks (hidden in a dark ink cloud with a "?", the cloud does not move by itself; revealing cross-fades to the octopus, no 2D flip) are revealed when they become the top of a stack, together with contiguous same-colored secret blocks.
+- Secret blocks (hidden in a dark ink cloud without a "?", the cloud does not move by itself; revealing slowly cross-fades to the octopus, duration adjustable via `INK_REVEAL_MS`, no 2D flip) are revealed when they become the top of a stack, together with contiguous same-colored secret blocks.
 - Difficulty = number of filled stacks. No level numbers. Every difficulty click makes a new puzzle, even for the active one. The difficulty survives a reload.
 - Unlimited Undo, Restart, New Level.
 
@@ -21,7 +21,7 @@ Local browser puzzle game (plain HTML/CSS/JS, no build step, no dependencies). O
 - More than 6 stacks: two equally long rows.
 - "Puzzle solved" and "New Level" appear below the stacks, not as a popup.
 - Stacks have solid walls and an open top (no dashed line), rim flush with the top of the 4th block.
-- The "?" on blocks is not selectable. No loading or "Shuffling" screen.
+- Blocks are not selectable. No loading or "Shuffling" screen.
 
 **Blocks**
 - No symbols. Trial (replacing the earlier roots, see `roots.js`, now unused): each block is an octopus in the block color, without a square behind it (design: `octopus-draft.svg`).

@@ -77,7 +77,7 @@ function fadeInk(block, reveal, timing) {
 // Returns a promise that resolves when the cloud is gone.
 function inkReveal(block, show) {
   show();
-  const [cloud] = fadeInk(block, true, { duration: 600, delay: 250, easing: "ease-in-out", fill: "backwards" });
+  const [cloud] = fadeInk(block, true, { duration: INK_REVEAL_MS, delay: 250, easing: "ease-in-out", fill: "backwards" });
   return cloud.finished.catch(() => {});
 }
 

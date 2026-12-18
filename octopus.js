@@ -42,9 +42,7 @@ function inkLayer(fill, grow) {
 const INK_CLOUD = `<svg class="ink" viewBox="0 0 48 50" aria-hidden="true">
   ${inkLayer("#565c8c", 1.2)}
   ${inkLayer("#12132a", 0)}
-  <path d="M10 24C10 16 18 13 23 16M39 31C39 39 31 43 26 40" fill="none" stroke="#2c2f55" stroke-width="3" stroke-linecap="round"/>
-  <text x="24" y="33" text-anchor="middle" font-family="system-ui, sans-serif" font-size="19" font-weight="700" fill="#c4c8e6">?</text>
-</svg>`;
+  <path d="M10 24C10 16 18 13 23 16M39 31C39 39 31 43 26 40" fill="none" stroke="#2c2f55" stroke-width="3" stroke-linecap="round"/></svg>`;
 
 const OCTOPUS = `<svg class="octopus" viewBox="0 0 48 50" aria-hidden="true">
   ${armLayer("outline")}
