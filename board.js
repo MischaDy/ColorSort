@@ -28,15 +28,22 @@ function createBlock(color, secret) {
   return block;
 }
 
-function revealBlock(block) {
+// `changed` is called once the block shows its new face.
+function revealBlock(block, changed) {
   if (block._revealing) return;
   block._revealing = true;
-  flipReveal(block, () => paintBlock(block));
+  flipReveal(block, () => { paintBlock(block); changed(); });
 }
 
-function hideBlock(block) {
+function hideBlock(block, changed) {
   block._revealing = false;
-  flipHide(block, () => coverBlock(block));
+  flipHide(block, () => { coverBlock(block); changed(); });
+}
+
+// Whether two neighbours look like one block. Flying and secret blocks stay separate.
+function belongTogether(a, b) {
+  return !!a && !!b && a.dataset.color === b.dataset.color &&
+    [a, b].every(x => !x._flight && !x.classList.contains("secret"));
 }
 
 /* ---------- Board ---------- */
@@ -61,8 +68,20 @@ class Board {
       this.el.appendChild(stack);
       return stack;
     });
+    this.merge();
     this.layout();
     fadeInStacks(this.stacks);
+  }
+
+  // Updates which blocks are drawn as one.
+  merge() {
+    this.stacks.forEach(stack => {
+      const blocks = [...stack.children];
+      blocks.forEach((b, k) => {
+        b.classList.toggle("merged-down", belongTogether(b, blocks[k - 1]));
+        b.classList.toggle("merged-up", belongTogether(b, blocks[k + 1]));
+      });
+    });
   }
 
   // Up to MAX_STACKS_PER_ROW stacks in one row, otherwise two equally long rows
@@ -112,6 +131,8 @@ class Board {
 
     const rimTop = Math.min(src.getBoundingClientRect().top, dst.getBoundingClientRect().top);
     const flights = blocks.map((b, k) => flyBlock(b, starts[k], ends[k], rimTop, k * BLOCK_STAGGER_MS));
+    this.merge(); // separates the flying blocks
+    flights.forEach(f => f.then(() => this.merge()));
 
     return Promise.all(flights).then(() => {
       pending[from]--;
@@ -127,14 +148,14 @@ class Board {
   revealTops(state) {
     this.stacks.forEach((stack, i) => {
       const top = [...stack.children].slice(state[i].length - topRun(state[i]));
-      top.filter(b => b.classList.contains("secret")).forEach(revealBlock);
+      top.filter(b => b.classList.contains("secret")).forEach(b => revealBlock(b, () => this.merge()));
     });
   }
 
   // Turns the blocks that started as secret face down again.
   restoreSecrets(secrets) {
     this.stacks.forEach((stack, i) => [...stack.children].forEach((b, k) => {
-      if (secrets[i][k] && !b.classList.contains("secret")) hideBlock(b);
+      if (secrets[i][k] && !b.classList.contains("secret")) hideBlock(b, () => this.merge());
     }));
   }
 

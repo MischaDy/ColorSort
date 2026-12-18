@@ -3,8 +3,8 @@
 :root {
   --stack-width: 62px;
   /* open top: no top border/padding, so the rim is flush with the top edge of the 4th block
-     (4 blocks * 50px + 4px bottom padding + 3px bottom border) */
-  --stack-height: 207px;
+     (4 blocks * 50px + 3 gaps * 4px + 4px bottom padding + 3px bottom border) */
+  --stack-height: 219px;
   --flight-room: 140px; /* room for blocks flying above the stacks */
 }
 
@@ -133,6 +133,7 @@ button:disabled { opacity: 0.4; cursor: default; }
   background: rgba(255, 255, 255, 0.04);
   display: flex;
   flex-direction: column-reverse; /* blocks stack from the bottom */
+  gap: 4px;
   cursor: pointer;
   transition: border-color 0.25s, background 0.25s, box-shadow 0.25s;
 }
@@ -154,6 +155,7 @@ button:disabled { opacity: 0.4; cursor: default; }
   position: relative;
   height: 50px;
   flex: 0 0 auto;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -168,6 +170,29 @@ button:disabled { opacity: 0.4; cursor: default; }
   font-weight: 700;
 }
 .block.lift { transform: translateY(-16px); }
+
+/* Same-colored neighbours form one shape (classes set in board.js): square corners and no shading
+   where they touch, and the upper block fills the gap. */
+.block.merged-down {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.25);
+}
+.block.merged-up {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.2);
+}
+.block.merged-down.merged-up { box-shadow: none; }
+.block.merged-down::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: inherit;
+}
 
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
