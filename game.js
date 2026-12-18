@@ -215,7 +215,24 @@ const winEl = document.getElementById("win");
 const nextBtn = document.getElementById("next");
 const fxEl = document.getElementById("fx");
 
-let difficulty = 1; // index into DIFFICULTIES
+const DIFFICULTY_KEY = "magicsort.difficulty";
+
+// Last chosen difficulty, or Medium. Storage may be blocked by the browser, hence try/catch.
+function loadDifficulty() {
+  try {
+    const i = DIFFICULTIES.findIndex(d => d.name === localStorage.getItem(DIFFICULTY_KEY));
+    if (i >= 0) return i;
+  } catch {}
+  return 1;
+}
+
+function saveDifficulty() {
+  try {
+    localStorage.setItem(DIFFICULTY_KEY, DIFFICULTIES[difficulty].name);
+  } catch {}
+}
+
+let difficulty = loadDifficulty(); // index into DIFFICULTIES
 let gameId = 0; // incremented for every new puzzle
 let initial = [];
 let state = [];
@@ -658,6 +675,7 @@ DIFFICULTIES.forEach((d, i) => {
   b.innerHTML = `<span class="bars level-${i}">${bars}</span>${d.name}`;
   b.addEventListener("click", () => {
     difficulty = i;
+    saveDifficulty();
     newGame();
   });
   difficultyEl.appendChild(b);
