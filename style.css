@@ -122,8 +122,6 @@ button:disabled { opacity: 0.4; cursor: default; }
   padding-top: 140px; /* room for blocks flying above the stacks */
   min-height: 359px;
 }
-.loading { grid-column: 1 / -1; align-self: center; color: #aab0c8; white-space: nowrap; }
-
 .stack {
   width: 62px;
   /* open top: no top border/padding, so the rim is flush with the top edge of the 4th block

@@ -217,7 +217,6 @@ const fxEl = document.getElementById("fx");
 
 let difficulty = 1; // index into DIFFICULTIES
 let gameId = 0; // incremented for every new puzzle
-let generating = false;
 let initial = [];
 let state = [];
 let history = []; // unlimited undo: { prev, from, to, m }
@@ -294,8 +293,8 @@ function runLength(s) {
 
 function updateButtons() {
   undoBtn.disabled = autoplay || rewinding || history.length === 0;
-  restartBtn.disabled = autoplay || rewinding || generating;
-  solveBtn.disabled = generating || rewinding;
+  restartBtn.disabled = autoplay || rewinding;
+  solveBtn.disabled = rewinding;
   solveBtn.textContent = autoplay ? "■ Stop" : "💡 Show solution";
   [...difficultyEl.children].forEach((b, i) => b.setAttribute("aria-pressed", i === difficulty));
 }
@@ -501,31 +500,20 @@ function hideWin() {
 /* ---------- Interaction ---------- */
 
 function newGame() {
-  const id = ++gameId;
-  epoch++; // drop callbacks of flights that are still running
-  generating = true;
+  gameId++; // stops a running "Show solution" or rewind
   autoplay = false;
   cancelAuto = true;
   rewinding = false;
   selected = null;
   history = [];
-  state = [];
-  stackEls = [];
   hideWin();
-  boardEl.innerHTML = '<p class="loading">Shuffling…</p>';
-  updateButtons();
 
-  // Short delay so the browser can paint before the (blocking) search for a solvable puzzle.
-  setTimeout(() => {
-    if (id !== gameId) return;
-    const puzzle = generateLevel(DIFFICULTIES[difficulty].colors);
-    initial = puzzle.state;
-    solution = puzzle.solution;
-    initialHidden = puzzle.hidden;
-    state = initial.slice();
-    generating = false;
-    build(true);
-  }, 40);
+  const puzzle = generateLevel(DIFFICULTIES[difficulty].colors);
+  initial = puzzle.state;
+  solution = puzzle.solution;
+  initialHidden = puzzle.hidden;
+  state = initial.slice();
+  build(true); // also drops callbacks of flights that are still running
 }
 
 // Runs `from -> to` as a flight. Logic (state, DOM order) changes immediately, so further moves
@@ -562,7 +550,7 @@ function doMove(from, to) {
 }
 
 function onStackClick(i) {
-  if (autoplay || rewinding || generating || isSolved(state)) return;
+  if (autoplay || rewinding || isSolved(state)) return;
 
   if (selected === null) {
     if (state[i] !== "") { selected = i; updateSelection(); }
