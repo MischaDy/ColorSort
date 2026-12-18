@@ -41,6 +41,8 @@ function hideBlock(block) {
 
 /* ---------- Board ---------- */
 
+document.documentElement.style.setProperty("--merge-time", `${MERGE_MS}ms`); // used in style.css
+
 class Board {
   constructor(el, onStackClick) {
     this.el = el;
@@ -83,6 +85,9 @@ class Board {
     this.stacks.forEach((stack, i) => {
       const isSelected = selected === i;
       const firstLifted = state[i].length - topRun(state[i]);
+      // "dropping": just deselected, so the edges wait for the blocks to come down
+      if (isSelected) stack.classList.remove("dropping");
+      else if (stack.classList.contains("selected")) stack.classList.add("dropping");
       stack.classList.toggle("selected", isSelected);
       [...stack.children].forEach((b, k) => b.classList.toggle("lift", isSelected && k >= firstLifted));
     });
@@ -99,6 +104,7 @@ class Board {
     pending[to]++;
     src.classList.remove("done");
     dst.classList.remove("done");
+    dst.classList.remove("dropping"); // landing blocks merge without waiting
 
     // Blocks that are still flying from an earlier move start from where they currently are.
     const starts = blocks.map(b => b.getBoundingClientRect());

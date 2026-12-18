@@ -20,6 +20,7 @@ const SECRET_CHANCE = 0.4; // chance that a (non-top) block starts as a secret b
 
 const FLIGHT_MS = 750; // duration of one block flight, same for every distance
 const BLOCK_STAGGER_MS = 150; // delay between the blocks of one move
+const MERGE_MS = 50; // highlight and shadow of touching blocks disappearing (0 = instantly)
 const REWIND_STEP_MS = 90; // pause between two undo steps on restart
 const WIN_DELAY_MS = 800; // pause before the level celebration
 
