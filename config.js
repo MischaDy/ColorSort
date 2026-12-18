@@ -18,6 +18,8 @@ const DEFAULT_DIFFICULTY = 1; // index into DIFFICULTIES
 const EMPTY_START_CHANCE = 0.12; // chance that a level starts with one empty stack
 const SECRET_CHANCE = 0.4; // chance that a (non-top) block starts as a secret block
 
+const STACK_RADIUS_PX = 8; // roundness of the stack's bottom corners (0 = square)
+
 const FLIGHT_MS = 750; // duration of one block flight, same for every distance
 const BLOCK_STAGGER_MS = 150; // delay between the blocks of one move
 const MERGE_MS = 50; // highlight and shadow of touching blocks disappearing (0 = instantly)

@@ -42,6 +42,7 @@ function hideBlock(block) {
 /* ---------- Board ---------- */
 
 document.documentElement.style.setProperty("--merge-time", `${MERGE_MS}ms`); // used in style.css
+document.documentElement.style.setProperty("--stack-radius", `${STACK_RADIUS_PX}px`);
 
 class Board {
   constructor(el, onStackClick) {
