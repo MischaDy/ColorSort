@@ -129,22 +129,23 @@ function celebrateStack(el, color) {
     [{ boxShadow: `0 0 0 0 ${color}` }, { boxShadow: "0 0 0 16px transparent" }],
     { duration: 700, easing: "ease-out" }
   );
-  [...el.children].forEach((b, k) => b.animate([
-    { transform: "translateY(0) scale(1)" },
-    { transform: "translateY(-14px) scale(1.12)", offset: 0.4 },
-    { transform: "translateY(0) scale(1)" },
-  ], { duration: 480, delay: k * 70, easing: "ease-out" }));
+  // All blocks move identically, so the stack hops as one piece without coming apart.
+  [...el.children].forEach(b => b.animate([
+    { transform: "translateY(0)" },
+    { transform: "translateY(-14px)", offset: 0.4 },
+    { transform: "translateY(0)" },
+  ], { duration: 480, easing: "ease-out" }));
   const r = el.getBoundingClientRect();
   burst(r.left + r.width / 2, r.top + r.height / 2, color, 14, 70);
 }
 
 // Wave through the finished stacks.
 function waveStacks(stacks) {
-  stacks.forEach((el, i) => [...el.children].forEach((b, k) => b.animate([
-    { transform: "translateY(0) rotate(0)" },
-    { transform: "translateY(-20px) rotate(-6deg)", offset: 0.35 },
-    { transform: "translateY(0) rotate(0)" },
-  ], { duration: 600, delay: i * 90 + k * 40, easing: "ease-in-out" })));
+  stacks.forEach((el, i) => [...el.children].forEach(b => b.animate([
+    { transform: "translateY(0)" },
+    { transform: "translateY(-20px)", offset: 0.35 },
+    { transform: "translateY(0)" },
+  ], { duration: 600, delay: i * 90, easing: "ease-in-out" })));
 }
 
 function rainConfetti() {
