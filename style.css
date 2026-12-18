@@ -3,8 +3,8 @@
 :root {
   --stack-width: 62px;
   /* open top: no top border/padding, so the rim is flush with the top edge of the 4th block
-     (4 blocks * 50px + 4px bottom padding + 3px bottom border) */
-  --stack-height: 207px;
+     (3px highlight + 4 blocks * 50px + 8px bottom padding, incl. shadow, + 3px bottom border) */
+  --stack-height: 214px;
   --flight-room: 140px; /* room for blocks flying above the stacks */
 }
 
@@ -126,7 +126,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .stack {
   width: var(--stack-width);
   height: var(--stack-height);
-  padding: 0 4px 4px;
+  padding: 0 4px 8px;
   border: 3px solid #4a5280;
   border-top: none;
   border-radius: 0 0 14px 14px;
@@ -159,12 +159,28 @@ button:disabled { opacity: 0.4; cursor: default; }
   justify-content: center;
   font-size: 22px;
   color: rgba(0, 0, 0, 0.45);
-  box-shadow: inset 0 var(--shade, 0px) 0 rgba(0, 0, 0, 0.2), inset 0 var(--light, 0px) 0 rgba(255, 255, 255, 0.25);
+  isolation: isolate; /* keeps ::before behind the text */
   transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-/* Only the ends of a stack are shaded; in between, blocks differ by color alone. */
-.block:first-child { --shade: -4px; } /* bottom block (column-reverse) */
-.block:last-child { --light: 3px; } /* top block */
+/* Highlight and shadow stick out above and below a block, but only where no other block covers them:
+   at the ends of a stack, and around blocks that are hovering or flying. */
+.block::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--light, 0px)) 0 calc(-1 * var(--shade, 0px));
+  background: inherit;
+  box-shadow: inset 0 calc(-1 * var(--shade, 0px)) 0 rgba(0, 0, 0, 0.2), inset 0 var(--light, 0px) 0 rgba(255, 255, 255, 0.25);
+}
+/* top edge: top block, flying blocks, and the block below a hovering or flying one */
+.block:last-child,
+.block.air,
+.block:has(+ .block.air),
+.block:not(.lift):has(+ .block.lift) { --light: 3px; }
+/* bottom edge: bottom block (column-reverse), flying blocks, lowest hovering one */
+.block:first-child,
+.block.air,
+.block:not(.lift) + .block.lift { --shade: 4px; }
 .block.secret {
   background: #566091;
   color: rgba(255, 255, 255, 0.7);

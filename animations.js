@@ -40,6 +40,7 @@ function flyBlock(block, start, end, rimTop, delay) {
   const apex = Math.min(dy, rimTop - 6 - end.height - end.top);
 
   block.style.zIndex = 10;
+  block.classList.add("air"); // shows highlight and shadow until it has landed
   const flight = block.animate(pathKeyframes(flightPath(dx, dy, apex)), {
     duration: FLIGHT_MS,
     delay,
@@ -52,6 +53,7 @@ function flyBlock(block, start, end, rimTop, delay) {
     block._flight = null;
     block.style.transition = "";
     block.style.zIndex = "";
+    block.classList.remove("air");
   }, () => {});
 }
 
