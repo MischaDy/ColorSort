@@ -39,6 +39,12 @@
     </div>
   </main>
   <div id="fx" aria-hidden="true"></div>
+  <!-- Plain scripts (not modules), so the game also runs when opened as a local file. Order matters. -->
+  <script src="config.js"></script>
+  <script src="rules.js"></script>
+  <script src="generator.js"></script>
+  <script src="animations.js"></script>
+  <script src="board.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

@@ -1,5 +1,13 @@
 * { box-sizing: border-box; }
 
+:root {
+  --stack-width: 62px;
+  /* open top: no top border/padding, so the rim is flush with the top edge of the 4th block
+     (4 blocks * 50px + 3 gaps * 4px + 4px bottom padding + 3px bottom border) */
+  --stack-height: 219px;
+  --flight-room: 140px; /* room for blocks flying above the stacks */
+}
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -39,7 +47,7 @@ h1 {
 .sidebar {
   grid-area: 1 / 1;
   align-self: center;
-  margin-top: 140px; /* = padding-top of #board */
+  margin-top: var(--flight-room);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -69,13 +77,6 @@ h1 {
 .help summary { cursor: pointer; user-select: none; }
 .help p { margin: 8px 0 0; line-height: 1.5; }
 
-@media (max-width: 720px) {
-  .layout { display: flex; flex-direction: column; }
-  .sidebar { margin-top: 0; gap: 16px; }
-  h1 { position: static; margin: 0; }
-  .help { position: static; margin-top: 0; text-align: center; }
-  .toolbar, #difficulty { flex-direction: row; flex-wrap: wrap; justify-content: center; }
-}
 #difficulty button {
   display: flex;
   align-items: center;
@@ -116,17 +117,15 @@ button:disabled { opacity: 0.4; cursor: default; }
 
 #board {
   display: grid;
-  grid-template-columns: repeat(var(--cols, 8), 62px); /* --cols is set in game.js */
+  grid-template-columns: repeat(var(--cols, 8), var(--stack-width)); /* --cols is set in board.js */
   gap: 36px 12px;
   justify-content: center;
-  padding-top: 140px; /* room for blocks flying above the stacks */
-  min-height: 359px;
+  padding-top: var(--flight-room);
+  min-height: calc(var(--flight-room) + var(--stack-height));
 }
 .stack {
-  width: 62px;
-  /* open top: no top border/padding, so the rim is flush with the top edge of the 4th block
-     (4 blocks * 50px + 3 gaps * 4px + 4px bottom padding + 3px bottom border) */
-  height: 219px;
+  width: var(--stack-width);
+  height: var(--stack-height);
   padding: 0 4px 4px;
   border: 3px solid #4a5280;
   border-top: none;
@@ -201,3 +200,12 @@ button:disabled { opacity: 0.4; cursor: default; }
 /* Particle layer (confetti / bursts) */
 #fx { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 50; }
 .particle { position: fixed; left: 0; top: 0; will-change: transform, opacity; }
+
+/* Narrow windows: controls above the board */
+@media (max-width: 720px) {
+  .layout { display: flex; flex-direction: column; }
+  .sidebar { margin-top: 0; gap: 16px; }
+  h1 { position: static; margin: 0; }
+  .help { position: static; margin-top: 0; text-align: center; }
+  .toolbar, #difficulty { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+}
