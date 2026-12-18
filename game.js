@@ -3,6 +3,7 @@
 const CAPACITY = 4;
 const FREE_STACKS = 2; // stacks that are empty at the end
 const FLIGHT_MS = 750; // duration of one block flight
+const REWIND_STEP_MS = 90; // pause between two undo steps on restart
 const MAX_STACKS_PER_ROW = 6; // more stacks than this are split into two equal rows
 // Harder = more colors, i.e. more filled stacks.
 const DIFFICULTIES = [
@@ -229,6 +230,7 @@ let solution = []; // moves from the initial state to the goal
 let initialHidden = []; // per stack, per block: true = secret at the start of the level
 let autoplay = false; // true while "Show solution" is running
 let cancelAuto = false;
+let rewinding = false; // true while Restart is rewinding
 
 function paintBlock(b) {
   const col = COLORS[Number(b.dataset.color)];
@@ -291,9 +293,9 @@ function runLength(s) {
 }
 
 function updateButtons() {
-  undoBtn.disabled = autoplay || history.length === 0;
-  restartBtn.disabled = autoplay || generating;
-  solveBtn.disabled = generating;
+  undoBtn.disabled = autoplay || rewinding || history.length === 0;
+  restartBtn.disabled = autoplay || rewinding || generating;
+  solveBtn.disabled = generating || rewinding;
   solveBtn.textContent = autoplay ? "■ Stop" : "💡 Show solution";
   [...difficultyEl.children].forEach((b, i) => b.setAttribute("aria-pressed", i === difficulty));
 }
@@ -504,6 +506,7 @@ function newGame() {
   generating = true;
   autoplay = false;
   cancelAuto = true;
+  rewinding = false;
   selected = null;
   history = [];
   state = [];
@@ -559,7 +562,7 @@ function doMove(from, to) {
 }
 
 function onStackClick(i) {
-  if (autoplay || generating || isSolved(state)) return;
+  if (autoplay || rewinding || generating || isSolved(state)) return;
 
   if (selected === null) {
     if (state[i] !== "") { selected = i; updateSelection(); }
@@ -588,7 +591,7 @@ function undoStep() {
 }
 
 undoBtn.addEventListener("click", () => {
-  if (autoplay || !history.length) return;
+  if (autoplay || rewinding || !history.length) return;
   undoStep();
 });
 
@@ -617,13 +620,43 @@ solveBtn.addEventListener("click", async () => {
   }
 });
 
-restartBtn.addEventListener("click", () => {
-  if (autoplay) return;
-  hideWin();
-  state = initial.slice();
-  history = [];
+// Flip a revealed block back to "?" (the mirror image of revealBlock).
+function hideBlock(b) {
+  b._revealing = false;
+  b.animate(
+    [{ transform: "scaleX(1)" }, { transform: "scaleX(0.05)" }],
+    { duration: 170, easing: "ease-in" }
+  ).finished.then(() => {
+    b.classList.add("secret");
+    b.style.background = "";
+    b.textContent = "?";
+    b.animate([{ transform: "scaleX(0.05)" }, { transform: "scaleX(1)" }], { duration: 200, easing: "ease-out" });
+  }, () => {});
+}
+
+// Restart: rewind like pressing Undo in very quick succession (flights overlap),
+// then turn the secret blocks face down again.
+restartBtn.addEventListener("click", async () => {
+  if (autoplay || rewinding) return;
+  const myGame = gameId;
+  rewinding = true;
   selected = null;
-  build(true);
+  updateSelection();
+  updateButtons();
+
+  const flights = [];
+  while (history.length && gameId === myGame) {
+    flights.push(undoStep());
+    await new Promise(r => setTimeout(r, REWIND_STEP_MS));
+  }
+  await Promise.all(flights);
+  if (gameId !== myGame) return; // a new puzzle was started meanwhile
+
+  stackEls.forEach((el, i) => [...el.children].forEach((b, k) => {
+    if (initialHidden[i][k] && !b.classList.contains("secret")) hideBlock(b);
+  }));
+  rewinding = false;
+  updateButtons();
 });
 
 nextBtn.addEventListener("click", newGame);
