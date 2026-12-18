@@ -171,26 +171,14 @@ button:disabled { opacity: 0.4; cursor: default; }
 }
 .block.lift { transform: translateY(-16px); }
 
-/* Same-colored neighbours form one shape (classes set in board.js): square corners and no shading
-   where they touch, and the upper block fills the gap. */
-.block.merged-down {
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
-  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.25);
-}
-.block.merged-up {
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
-  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.2);
-}
-.block.merged-down.merged-up { box-shadow: none; }
-.block.merged-down::after {
-  content: "";
+/* Merges a block with the same-colored one below (added in board.js). It covers the gap as well as the
+   rounded corners and shading next to it. */
+.joint {
   position: absolute;
-  top: 100%;
   left: 0;
   right: 0;
-  height: 4px;
+  top: calc(100% - 8px);
+  height: 20px; /* 8px of this block + 4px gap + 8px of the lower one */
   background: inherit;
 }
 

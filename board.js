@@ -35,15 +35,32 @@ function revealBlock(block, changed) {
   flipReveal(block, () => { paintBlock(block); changed(); });
 }
 
-function hideBlock(block, changed) {
+function hideBlock(block) {
   block._revealing = false;
-  flipHide(block, () => { coverBlock(block); changed(); });
+  block._hiding = true; // separates it from its neighbours
+  flipHide(block, () => { coverBlock(block); block._hiding = false; });
 }
 
 // Whether two neighbours look like one block. Flying and secret blocks stay separate.
 function belongTogether(a, b) {
   return !!a && !!b && a.dataset.color === b.dataset.color &&
-    [a, b].every(x => !x._flight && !x.classList.contains("secret"));
+    [a, b].every(x => !x._flight && !x._hiding && !x.classList.contains("secret"));
+}
+
+// `block._joint` merges a block with the one below it.
+function mergeDown(block, animate) {
+  if (block._joint) return;
+  block._joint = document.createElement("div");
+  block._joint.className = "joint";
+  block.appendChild(block._joint);
+  if (animate) growJoint(block._joint);
+}
+
+function splitDown(block, delay = 0) {
+  if (!block._joint) return;
+  shrinkJoint(block._joint, delay);
+  block._leaving = block._joint; // still visible until the animation is over
+  block._joint = null;
 }
 
 /* ---------- Board ---------- */
@@ -68,18 +85,18 @@ class Board {
       this.el.appendChild(stack);
       return stack;
     });
-    this.merge();
+    this.merge(false);
     this.layout();
     fadeInStacks(this.stacks);
   }
 
   // Updates which blocks are drawn as one.
-  merge() {
+  merge(animate = true) {
     this.stacks.forEach(stack => {
       const blocks = [...stack.children];
       blocks.forEach((b, k) => {
-        b.classList.toggle("merged-down", belongTogether(b, blocks[k - 1]));
-        b.classList.toggle("merged-up", belongTogether(b, blocks[k + 1]));
+        if (belongTogether(b, blocks[k - 1])) mergeDown(b, animate);
+        else splitDown(b);
       });
     });
   }
@@ -121,7 +138,9 @@ class Board {
 
     // Blocks that are still flying from an earlier move start from where they currently are.
     const starts = blocks.map(b => b.getBoundingClientRect());
+    const merged = blocks.some(b => b._joint);
     blocks.forEach(b => {
+      b._leaving?.remove(); // don't drag along the rest of an earlier separation
       b.getAnimations().forEach(a => a.cancel());
       b.style.transition = "none"; // drop the lift instantly so measuring is exact
       b.classList.remove("lift");
@@ -130,8 +149,14 @@ class Board {
     const ends = blocks.map(b => b.getBoundingClientRect());
 
     const rimTop = Math.min(src.getBoundingClientRect().top, dst.getBoundingClientRect().top);
-    const flights = blocks.map((b, k) => flyBlock(b, starts[k], ends[k], rimTop, k * BLOCK_STAGGER_MS));
-    this.merge(); // separates the flying blocks
+    // Merged blocks come apart one after the other, each right before it takes off.
+    const lead = merged ? SPLIT_MS : 0;
+    const flights = blocks.map((b, k) => {
+      splitDown(b, k * BLOCK_STAGGER_MS);
+      // Earlier blocks are drawn on top, so their shrinking joint is not hidden by the next block.
+      return flyBlock(b, starts[k], ends[k], rimTop, lead + k * BLOCK_STAGGER_MS, 10 + count - k);
+    });
+    this.merge();
     flights.forEach(f => f.then(() => this.merge()));
 
     return Promise.all(flights).then(() => {
@@ -155,8 +180,9 @@ class Board {
   // Turns the blocks that started as secret face down again.
   restoreSecrets(secrets) {
     this.stacks.forEach((stack, i) => [...stack.children].forEach((b, k) => {
-      if (secrets[i][k] && !b.classList.contains("secret")) hideBlock(b, () => this.merge());
+      if (secrets[i][k] && !b.classList.contains("secret")) hideBlock(b);
     }));
+    this.merge();
   }
 
   // Marks completed stacks; returns indices of stacks that just became complete.
