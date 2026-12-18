@@ -178,6 +178,12 @@ button:disabled { opacity: 0.4; cursor: default; }
 .octopus .mouth { stroke: var(--dark); stroke-width: 1.4; }
 .octopus .link { opacity: 0; } /* shown while hooked to the block below */
 .octopus .link .outline { stroke-linecap: butt; }
+.octopus .laugh { stroke: var(--dark); stroke-width: 1; stroke-linejoin: round; }
+
+/* In a full stack they laugh, as soon as the last one has hooked in (delay = JOIN_MS). */
+.octopus .happy { opacity: 0; }
+.stack.done .happy { opacity: 1; transition: opacity 0.1s 0.36s; }
+.stack.done .calm { opacity: 0; transition: opacity 0.1s 0.36s; }
 
 /* Secret blocks: a faceless octopus with a question mark, the same for every color */
 .block.secret { --color: #566091; }

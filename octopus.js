@@ -36,13 +36,23 @@ const OCTOPUS = `<svg class="octopus" viewBox="0 0 48 50" aria-hidden="true">
   <path class="head" d="M10 25C8 12 15 5 24 5C33 5 40 12 38 25C37 31 31 34 24 34C17 34 11 31 10 25Z"/>
   <ellipse cx="17" cy="11.5" rx="4" ry="2.5" transform="rotate(-35 17 11.5)" fill="#fff" opacity="0.35"/>
   <g class="face">
-    <circle cx="18" cy="22" r="4.6" fill="#fff"/>
-    <circle cx="30" cy="22" r="4.6" fill="#fff"/>
-    <circle cx="18.8" cy="22.6" r="2.4" fill="#1c2033"/>
-    <circle cx="29.2" cy="22.6" r="2.4" fill="#1c2033"/>
-    <circle cx="19.6" cy="21.6" r="0.8" fill="#fff"/>
-    <circle cx="30" cy="21.6" r="0.8" fill="#fff"/>
-    <path class="mouth" d="M21.5 28Q24 30.5 26.5 28"/>
+    <g class="calm">
+      <circle cx="18" cy="22" r="4.6" fill="#fff"/>
+      <circle cx="30" cy="22" r="4.6" fill="#fff"/>
+      <circle cx="18.8" cy="22.6" r="2.4" fill="#1c2033"/>
+      <circle cx="29.2" cy="22.6" r="2.4" fill="#1c2033"/>
+      <circle cx="19.6" cy="21.6" r="0.8" fill="#fff"/>
+      <circle cx="30" cy="21.6" r="0.8" fill="#fff"/>
+      <path class="mouth" d="M21.5 28Q24 30.5 26.5 28"/>
+    </g>
+    <!-- full stack (design: octopus-happy-draft.svg) -->
+    <g class="happy">
+      <path d="M14.5 21.5Q18.5 15.5 22 21.5M26 21.5Q29.5 15.5 33.5 21.5" stroke="#1c2033" stroke-width="2.2"/>
+      <ellipse cx="14.5" cy="25.5" rx="2.8" ry="1.7" fill="#ffc2cf" opacity="0.85"/>
+      <ellipse cx="33.5" cy="25.5" rx="2.8" ry="1.7" fill="#ffc2cf" opacity="0.85"/>
+      <path class="laugh" d="M18.5 24.5Q24 25.8 29.5 24.5C29.5 29 27 32 24 32C21 32 18.5 29 18.5 24.5Z" fill="#5c1419"/>
+      <path d="M20.8 30.2C22 28.2 26 28.2 27.2 30.2C25.5 32.2 22.5 32.2 20.8 30.2Z" fill="#ff8fa0"/>
+    </g>
   </g>
   <g class="link" transform="translate(0 54)">${LINK_ARCH}<g transform="${MIRROR}">${LINK_ARCH}</g></g>
 </svg>`;
