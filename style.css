@@ -180,12 +180,13 @@ button:disabled { opacity: 0.4; cursor: default; }
 .octopus .link .outline { stroke-linecap: butt; }
 .octopus .laugh { stroke: var(--dark); stroke-width: 1; stroke-linejoin: round; }
 
-/* In a full stack they laugh, as soon as the last one has hooked in (delay = JOIN_MS). */
+/* In a full stack they laugh, as soon as the last one has hooked in (delay = CLOUD_LEAD_MS + JOIN_MS). */
 .octopus .happy { opacity: 0; }
-.stack.done .happy { opacity: 1; transition: opacity 0.1s 0.36s; }
-.stack.done .calm { opacity: 0; transition: opacity 0.1s 0.36s; }
+.stack.done .happy { opacity: 1; transition: opacity 0.1s 0.63s; }
+.stack.done .calm { opacity: 0; transition: opacity 0.1s 0.63s; }
 
-/* Secret blocks: hidden in a cloud of ink, the same for every color */
+/* Ink clouds (see octopus.js): without "open" (no connection) the octopus hides in a cloud of its
+   color; secret blocks are in a black cloud, the same for every color. */
 .ink {
   position: absolute;
   inset: 0;
@@ -193,10 +194,23 @@ button:disabled { opacity: 0.4; cursor: default; }
   height: 100%;
   overflow: visible;
   pointer-events: none;
-  opacity: 0;
 }
-.block.secret .ink { opacity: 1; }
-.block.secret .octopus { opacity: 0; }
+.ink .rim { fill: var(--dark); }
+.ink .body { fill: var(--color); }
+.ink .swirl {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color) 55%, var(--dark));
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.ink.black { --color: #12132a; --dark: #565c8c; opacity: 0; }
+.ink text {
+  font: 700 21px system-ui, sans-serif;
+  text-anchor: middle;
+  fill: rgba(255, 255, 255, 0.85);
+}
+.block:not(.open) .octopus, .block.open .tint, .block.secret .tint { opacity: 0; }
+.block.secret .black { opacity: 1; }
 
 @keyframes shake {
   0%, 100% { transform: translateX(0); }

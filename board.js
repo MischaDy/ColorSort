@@ -20,7 +20,7 @@ function createBlock(color, secret) {
   const block = document.createElement("div");
   block.className = "block";
   block.dataset.color = color;
-  block.innerHTML = OCTOPUS + INK_CLOUD;
+  block.innerHTML = OCTOPUS + INK_CLOUDS;
   if (secret) coverBlock(block);
   else paintBlock(block);
   return block;
@@ -38,17 +38,21 @@ function hideBlock(block) {
 
 /* ---------- Connections ---------- */
 
-// `block._joint` is the block below that `block` is hooked to. A tower is a run of connected blocks.
+// `block._joint` is the block below that `block` is hooked to, `_holder` of that one points back.
+// A tower is a run of connected blocks. An octopus without any connection hides in a cloud.
 
 // A block can only get connected while it shows its color and rests in its place.
 function isSettled(block) {
   return !block._flight && !block._flipping && !block.classList.contains("secret");
 }
 
+// First the clouds dissolve, then the arms hook into each other.
 function joinBlock(block, below, animate) {
   if (block._joint) return;
   block._joint = below;
-  hookBlocks(block, below, true, animate);
+  below._holder = block;
+  const opened = [block, below].filter(b => setCloudOpen(b, true, animate, 0));
+  hookBlocks(block, below, true, animate, opened.length ? CLOUD_LEAD_MS : 0);
 }
 
 // Returns whether there was a connection to take apart.
@@ -56,7 +60,10 @@ function unjoinBlock(block) {
   const below = block._joint;
   if (!below) return false;
   block._joint = null;
-  hookBlocks(block, below, false, true);
+  below._holder = null;
+  hookBlocks(block, below, false, true, 0);
+  [block, below].filter(b => !b._joint && !b._holder)
+    .forEach(b => setCloudOpen(b, false, true, JOIN_MS * 0.6)); // closes as the arms let go
   return true;
 }
 

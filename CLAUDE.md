@@ -11,7 +11,7 @@ Local browser puzzle game (plain HTML/CSS/JS, no build step, no dependencies). O
 - Stacks of max. 4 colored blocks. A move takes all same-colored top blocks (as many as fit, the rest stays), onto the same color or an empty stack.
 - Goal: every stack single-colored and full, 2 stacks empty.
 - Levels are random and always solvable. Start stacks hold at least 2 blocks or are empty; empty start stacks are rare.
-- Secret blocks (hidden in a dark ink cloud without a "?", the cloud does not move by itself; revealing slowly cross-fades to the octopus, duration adjustable via `INK_REVEAL_MS`, no 2D flip) are revealed when they become the top of a stack, together with contiguous same-colored secret blocks.
+- Secret blocks (hidden in a black ink cloud with a "?", the cloud does not move by itself; revealing slowly fades it out, duration adjustable via `INK_REVEAL_MS`, no 2D flip) are revealed when they become the top of a stack, together with contiguous same-colored secret blocks.
 - Difficulty = number of filled stacks. No level numbers. Every difficulty click makes a new puzzle, even for the active one. The difficulty survives a reload.
 - Unlimited Undo, Restart, New Level.
 
@@ -27,6 +27,7 @@ Local browser puzzle game (plain HTML/CSS/JS, no build step, no dependencies). O
 - No symbols. Trial (replacing the earlier roots, see `roots.js`, now unused): each block is an octopus in the block color, without a square behind it (design: `octopus-draft.svg`).
 - An unconnected octopus lets all its arms hang down, the upper ones too (design: `octopus-relaxed-draft.svg`).
 - Same-colored blocks lying on each other hook their arms into each other and then move as one tower: the lower one reaches up, the upper one down. Secret blocks connect only once revealed.
+- An octopus without a same-colored neighbor hides in an ink cloud of its color. When matching ones meet, their clouds dissolve and they hook; when they have to part, the reverse happens.
 - Undo plays the connecting animation backwards.
 - When all 4 are hooked in one stack, they look extra happy (design: `octopus-happy-draft.svg`); once the stack comes apart, they look normal again.
 - New looks are drawn as an SVG first when the user asks for that; build them in only when they say so.

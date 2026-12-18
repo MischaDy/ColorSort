@@ -56,38 +56,46 @@ function flyBlock(block, start, end, clearance, maxRadius, delay) {
   }, () => {});
 }
 
-/* ---------- Ink clouds (secret blocks) ---------- */
+/* ---------- Ink clouds ---------- */
 
-// Cross-fades between the ink cloud and the octopus; the cloud spreads a little as it thins out.
-// Returns both animations, the cloud's first.
-function fadeInk(block, reveal, timing) {
-  const cloud = [{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.3)" }];
-  const octopus = [{ opacity: 0 }, { opacity: 1 }];
-  if (!reveal) {
-    cloud.reverse();
-    octopus.reverse();
-  }
-  return [
-    block.querySelector(".ink").animate(cloud, timing),
-    block.querySelector(".octopus").animate(octopus, timing),
-  ];
+// Fades a cloud away (`clear`) or back in; it spreads a little as it thins out.
+function fadeCloud(cloud, clear, timing) {
+  const frames = [{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.3)" }];
+  return cloud.animate(clear ? frames : frames.reverse(), timing);
 }
 
-// `show` gives the block its color; the cloud stays until the covering blocks have lifted off.
-// Returns a promise that resolves when the cloud is gone.
+// Dissolves the colored cloud around a lonely octopus (`open`) or closes it again.
+// Returns whether anything changed.
+function setCloudOpen(block, open, animate, delay) {
+  if (block.classList.contains("open") === open) return false;
+  const cloud = block.querySelector(".tint");
+  const octopus = block.querySelector(".octopus");
+  [cloud, octopus].forEach(el => el.getAnimations().forEach(a => a.cancel()));
+  block.classList.toggle("open", open); // the end state
+  if (animate) {
+    const timing = { duration: CLOUD_MS, delay, easing: "ease-in-out", fill: "backwards" };
+    fadeCloud(cloud, open, timing);
+    octopus.animate([{ opacity: open ? 0 : 1 }, { opacity: open ? 1 : 0 }], timing);
+  }
+  return true;
+}
+
+// Secret blocks: `show` gives the block its color; the black cloud stays until the covering blocks
+// have lifted off. Returns a promise that resolves when it is gone.
 function inkReveal(block, show) {
   show();
-  const [cloud] = fadeInk(block, true, { duration: INK_REVEAL_MS, delay: 250, easing: "ease-in-out", fill: "backwards" });
-  return cloud.finished.catch(() => {});
+  return fadeCloud(block.querySelector(".black"), true,
+    { duration: INK_REVEAL_MS, delay: 250, easing: "ease-in-out", fill: "backwards" }).finished.catch(() => {});
 }
 
-// The reverse; `cover` turns the block secret once the cloud has closed around it.
+// The reverse; `cover` turns the block secret once the black cloud has closed around it.
 function inkHide(block, cover) {
-  const animations = fadeInk(block, false, { duration: 400, easing: "ease-in-out", fill: "forwards" });
-  block._hiding = animations;
-  return animations[0].finished.then(() => {
+  const animation = fadeCloud(block.querySelector(".black"), false,
+    { duration: 400, easing: "ease-in-out", fill: "forwards" });
+  block._hiding = [animation];
+  return animation.finished.then(() => {
     cover();
-    animations.forEach(a => a.cancel()); // the secret styles take over
+    animation.cancel(); // the secret styles take over
   }).catch(() => {}); // cancelled because the block is being moved again
 }
 
@@ -95,15 +103,15 @@ function inkHide(block, cover) {
 
 // Hooks `upper` to `lower` (`connect` = true) or takes them apart again. First both stretch their
 // arms towards each other, then the hooks link. Disconnecting plays the same backwards.
-// Without `animate` the end state is set right away.
-function hookBlocks(upper, lower, connect, animate) {
+// Without `animate` the end state is set right away; `wait` postpones the whole animation.
+function hookBlocks(upper, lower, connect, animate, wait) {
   // Sets the end state and animates towards it from the other one, during `start`..`end` of JOIN_MS.
   const change = (el, apply, from, to, start, end) => {
     el.getAnimations().forEach(a => a.cancel());
     apply();
     if (!animate) return;
     el.animate([from, to], {
-      delay: connect ? start : JOIN_MS - end,
+      delay: wait + (connect ? start : JOIN_MS - end),
       duration: end - start,
       easing: "ease-in-out",
       fill: "backwards",
@@ -166,20 +174,21 @@ function burst(x, y, color, count, distance) {
 // Small celebration when a stack is completed, right after its blocks have connected.
 // The stack is one tower by then, so all blocks hop together.
 function celebrateStack(el, color) {
+  const delay = CLOUD_LEAD_MS + JOIN_MS;
   el.animate(
     [{ boxShadow: `0 0 0 0 ${color}` }, { boxShadow: "0 0 0 16px transparent" }],
-    { duration: 700, delay: JOIN_MS, easing: "ease-out" }
+    { duration: 700, delay, easing: "ease-out" }
   );
   [...el.children].forEach(b => b.animate([
     { transform: "translateY(0)" },
     { transform: "translateY(-14px)", offset: 0.4 },
     { transform: "translateY(0)" },
-  ], { duration: 480, delay: JOIN_MS, easing: "ease-out" }));
+  ], { duration: 480, delay, easing: "ease-out" }));
   setTimeout(() => {
     if (!el.isConnected) return; // a new puzzle was started meanwhile
     const r = el.getBoundingClientRect();
     burst(r.left + r.width / 2, r.top + r.height / 2, color, 14, 70);
-  }, JOIN_MS);
+  }, delay);
 }
 
 // Wave through the finished stacks.

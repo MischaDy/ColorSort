@@ -30,19 +30,25 @@ function armLayer(layer) {
 // so that the two hooks are really linked.
 const LINK_ARCH = `<path class="outline" d="M16.8 0C15.8 -4 12.5 -4.5 11 -2"/><path class="skin" d="M17 0.7C16 -4 12.5 -4.5 10.8 -1.5"/>`;
 
-// The ink cloud that hides a secret octopus: overlapping circles [x, y, radius].
+// The ink clouds that hide an octopus: overlapping circles [x, y, radius]. A lonely octopus is in a
+// cloud of its color ("tint"), a secret one in a "black" cloud with a question mark.
 const INK_PUFFS = [[24, 27, 17], [12, 22, 9], [36, 21, 10], [14, 36, 10], [34, 36, 11], [24, 13, 10], [24, 40, 9],
   [5, 44, 2], [43, 8, 1.8]];
 
 // `grow` enlarges the circles, so that a first layer shows as a rim around the second one.
-function inkLayer(fill, grow) {
-  return `<g fill="${fill}">${INK_PUFFS.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r + grow}"/>`).join("")}</g>`;
+function inkLayer(part, grow) {
+  return `<g class="${part}">${INK_PUFFS.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r + grow}"/>`).join("")}</g>`;
 }
 
-const INK_CLOUD = `<svg class="ink" viewBox="0 0 48 50" aria-hidden="true">
-  ${inkLayer("#565c8c", 1.2)}
-  ${inkLayer("#12132a", 0)}
-  <path d="M10 24C10 16 18 13 23 16M39 31C39 39 31 43 26 40" fill="none" stroke="#2c2f55" stroke-width="3" stroke-linecap="round"/></svg>`;
+function inkCloud(kind, extra = "") {
+  return `<svg class="ink ${kind}" viewBox="0 0 48 50" aria-hidden="true">
+  ${inkLayer("rim", 1.2)}
+  ${inkLayer("body", 0)}
+  <path class="swirl" d="M10 24C10 16 18 13 23 16M39 31C39 39 31 43 26 40"/>${extra}</svg>`;
+}
+
+// The black one lies on top, so a secret block turns into a colored cloud when it is revealed.
+const INK_CLOUDS = inkCloud("tint") + inkCloud("black", `<text x="24" y="34.5">?</text>`);
 
 const OCTOPUS = `<svg class="octopus" viewBox="0 0 48 50" aria-hidden="true">
   ${armLayer("outline")}
