@@ -18,7 +18,15 @@ main {
   text-align: center;
 }
 
-h1 { margin: 0 0 24px; letter-spacing: 1px; }
+/* Sits above the buttons, out of flow, so the buttons stay on the stacks' center line. */
+h1 {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  margin: 0 0 24px;
+  letter-spacing: 1px;
+}
 
 /* Controls on the left, board on the right */
 .layout {
@@ -64,6 +72,7 @@ h1 { margin: 0 0 24px; letter-spacing: 1px; }
 @media (max-width: 720px) {
   .layout { display: flex; flex-direction: column; }
   .sidebar { margin-top: 0; gap: 16px; }
+  h1 { position: static; margin: 0; }
   .help { position: static; margin-top: 0; text-align: center; }
   .toolbar, #difficulty { flex-direction: row; flex-wrap: wrap; justify-content: center; }
 }
