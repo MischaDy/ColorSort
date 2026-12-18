@@ -24,8 +24,8 @@ Local browser puzzle game (plain HTML/CSS/JS, no build step, no dependencies). O
 - The "?" on blocks is not selectable. No loading or "Shuffling" screen.
 
 **Blocks**
-- No symbols: every block carries the same drawing of roots running from top to bottom.
-- Same-colored blocks lying on each other connect (the roots grow together) into one bigger block, which then moves as one tower. Secret blocks connect only once revealed.
+- No symbols. Trial (replacing the earlier roots, see `roots.js`, now unused): each block is an octopus in the block color, without a square behind it (design: `octopus-draft.svg`).
+- Same-colored blocks lying on each other hook their arms into each other and then move as one tower. Secret blocks connect only once revealed.
 - Undo plays the connecting animation backwards.
 
 **Animations**
@@ -45,13 +45,13 @@ Classic scripts sharing one global scope (not ES modules, so that `file://` work
 | `rules.js` | pure game rules |
 | `generator.js` | solver (best-first, node limit) and level generation |
 | `animations.js` | all Web Animations: flight, secret flips, connecting, celebrations |
-| `roots.js` | SVG markup of the roots and of the joint between two blocks |
+| `octopus.js` | SVG markup of the octopus and its arm shapes |
 | `board.js` | DOM of stacks and blocks (`Board` class), connections between blocks |
 | `game.js` | game state, moves, controls; loaded last |
 
 Things that are easy to break:
 - State is an array of strings, one per stack, bottom to top, one char per color. It is never mutated (undo keeps the old arrays).
 - On a move, state and DOM order change **immediately**; only the visuals lag. `Board.pending` delays the "done" marking until blocks have landed.
-- A connection is a `.joint` child of the upper block. It only appears once both blocks rest (`joinStack`). Blocks of a tower must get identical flight keyframes, or the tower tears apart (same for hops in celebrations).
+- A connection is stored as `_joint` on the upper block and changes the arms of both blocks (`hookBlocks`). It only appears once both blocks rest (`joinStack`). Blocks of a tower must get identical flight keyframes, or the tower tears apart (same for hops in celebrations).
 - Async work (flights, restart, solution) checks `gameId` to stop after a new puzzle was started.
 - `--flight-room` in `style.css` is the headroom flying blocks need; the sidebar uses it too to stay centered with the stacks.

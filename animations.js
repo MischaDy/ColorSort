@@ -88,21 +88,37 @@ function flipHide(block, cover) {
 
 /* ---------- Connecting blocks ---------- */
 
-// First the roots grow across the gap and meet, then the color closes it from the middle outwards.
-// With `connect` = false the same is played backwards.
-// Returns a promise that resolves when the animation is over.
-function animateJoint(joint, connect) {
-  const part = (el, keyframes, start, end) => el.animate(keyframes, {
-    delay: connect ? start : JOIN_MS - end,
-    duration: end - start,
-    direction: connect ? "normal" : "reverse",
-    easing: "ease-in-out",
-    fill: "both",
-  });
-  joint.querySelectorAll("path").forEach(
-    path => part(path, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], 0, JOIN_MS * 0.6));
-  return part(joint.querySelector(".joint-fill"),
-    [{ clipPath: "inset(0 50%)" }, { clipPath: "inset(0 0%)" }], JOIN_MS * 0.45, JOIN_MS).finished;
+// Hooks `upper` to `lower` (`connect` = true) or takes them apart again. First both stretch their
+// arms towards each other, then the hooks link. Disconnecting plays the same backwards.
+// Without `animate` the end state is set right away.
+function hookBlocks(upper, lower, connect, animate) {
+  // Sets the end state and animates towards it from the other one, during `start`..`end` of JOIN_MS.
+  const change = (el, apply, from, to, start, end) => {
+    el.getAnimations().forEach(a => a.cancel());
+    apply();
+    if (!animate) return;
+    el.animate([from, to], {
+      delay: connect ? start : JOIN_MS - end,
+      duration: end - start,
+      easing: "ease-in-out",
+      fill: "backwards",
+    });
+  };
+
+  // Browsers that cannot animate the path shape (`d`) simply switch to the new shape.
+  const stretch = (block, name) => {
+    const { rest, hooked } = ARMS[name];
+    const [from, to] = connect ? [rest, hooked] : [hooked, rest];
+    block.querySelectorAll(`.${name}`).forEach(path => change(path,
+      () => path.setAttribute("d", to),
+      { d: `path("${from}")` }, { d: `path("${to}")` }, 0, JOIN_MS * 0.8));
+  };
+  stretch(upper, "down");
+  stretch(lower, "up");
+
+  const link = upper.querySelector(".link");
+  const [from, to] = connect ? [0, 1] : [1, 0];
+  change(link, () => { link.style.opacity = to; }, { opacity: from }, { opacity: to }, JOIN_MS * 0.75, JOIN_MS);
 }
 
 /* ---------- Board ---------- */

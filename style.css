@@ -155,48 +155,40 @@ button:disabled { opacity: 0.4; cursor: default; }
   position: relative;
   height: 50px;
   flex: 0 0 auto;
-  border-radius: 8px;
   display: flex;
-  align-items: center;
   justify-content: center;
-  background: var(--color); /* set in board.js */
-  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.2), inset 0 3px 0 rgba(255, 255, 255, 0.25);
+  --dark: color-mix(in srgb, var(--color) 55%, black); /* --color is set in board.js */
   transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.block.secret {
-  background: #566091;
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 22px;
-  font-weight: 700;
-}
-.block.secret::after { content: "?"; }
 .block.lift { transform: translateY(-16px); }
 
-/* Roots (see roots.js) */
-.block svg {
+/* The octopus (see octopus.js). Hooked arms reach beyond the block, hence the visible overflow. */
+.octopus {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  overflow: visible;
   fill: none;
-  stroke: color-mix(in srgb, var(--color) 62%, black);
-  stroke-width: 3;
   stroke-linecap: round;
 }
-.block.secret .roots { display: none; }
-.roots .branch { stroke-width: 2; }
-.roots .hair { stroke-width: 1.2; }
+.octopus .outline { stroke: var(--dark); stroke-width: 5.6; }
+.octopus .skin { stroke: var(--color); stroke-width: 3.4; }
+.octopus .head { fill: var(--color); stroke: var(--dark); stroke-width: 1.5; }
+.octopus .mouth { stroke: var(--dark); stroke-width: 1.4; }
+.octopus .link { opacity: 0; } /* shown while hooked to the block below */
+.octopus .link .outline { stroke-linecap: butt; }
 
-/* Connects a block with the one below it */
-.joint {
+/* Secret blocks: a faceless octopus with a question mark, the same for every color */
+.block.secret { --color: #566091; }
+.block.secret .face { display: none; }
+.block.secret::after {
+  content: "?";
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 42px;
-  height: 20px; /* 8px of this block + 4px gap + 8px of the lower one */
+  top: 7px;
+  font: 700 20px/26px system-ui, sans-serif;
+  color: rgba(255, 255, 255, 0.8);
 }
-.joint-fill { position: absolute; inset: 0; background: var(--color); }
-.joint svg { stroke-linecap: butt; stroke-dasharray: 1 2; } /* dashes: for growing the roots */
 
 @keyframes shake {
   0%, 100% { transform: translateX(0); }

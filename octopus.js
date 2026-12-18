@@ -1,0 +1,48 @@
+"use strict";
+
+/* The octopus that makes up a block (design: octopus-draft.svg; viewBox = block size 48 x 50).
+   Two stacked blocks of one color hook into each other: the lower one reaches up with its arms,
+   the upper one reaches down with its outer tentacles. */
+
+// Arm shapes of the left side (the right side is mirrored). `rest` and `hooked` consist of the same
+// kind of segments, so one can be morphed into the other.
+const ARMS = {
+  up: {
+    rest: "M12 28C6 30 2.5 25 3.5 19C4.5 14 1.5 11 4 7.5C6.5 5 10 8 7.5 10.5",
+    hooked: "M14 28C13.5 24 14.4 20.25 15.4 16.4C16.4 12.5 17.5 8.5 17.5 4C17.5 -6 10 -5 10 6",
+  },
+  down: {
+    rest: "M14 30C13 39 8 44 4.5 43C1.5 42 2 38 5 38.5",
+    hooked: "M14 30C12 40 7 43 7 52C7 62 15 62 14.5 51",
+  },
+  inner: { rest: "M20 31C21 39 20 46 16 47C13 47.5 12 44 15 43" },
+};
+
+const MIRROR = "matrix(-1 0 0 1 48 0)";
+
+// All arms in one layer: first all dark outlines, then all colored insides, so crossings look joined.
+function armLayer(layer) {
+  const arms = Object.entries(ARMS).map(([name, arm]) => `<path class="${name}" d="${arm.rest}"/>`).join("");
+  return `<g class="${layer}">${arms}<g transform="${MIRROR}">${arms}</g></g>`;
+}
+
+// The arch of the lower block's arm once more, drawn over the tip of the upper block (54px above),
+// so that the two hooks are really linked.
+const LINK_ARCH = `<path class="outline" d="M16.8 0C15.8 -4 12.5 -4.5 11 -2"/><path class="skin" d="M17 0.7C16 -4 12.5 -4.5 10.8 -1.5"/>`;
+
+const OCTOPUS = `<svg class="octopus" viewBox="0 0 48 50" aria-hidden="true">
+  ${armLayer("outline")}
+  ${armLayer("skin")}
+  <path class="head" d="M10 25C8 12 15 5 24 5C33 5 40 12 38 25C37 31 31 34 24 34C17 34 11 31 10 25Z"/>
+  <ellipse cx="17" cy="11.5" rx="4" ry="2.5" transform="rotate(-35 17 11.5)" fill="#fff" opacity="0.35"/>
+  <g class="face">
+    <circle cx="18" cy="22" r="4.6" fill="#fff"/>
+    <circle cx="30" cy="22" r="4.6" fill="#fff"/>
+    <circle cx="18.8" cy="22.6" r="2.4" fill="#1c2033"/>
+    <circle cx="29.2" cy="22.6" r="2.4" fill="#1c2033"/>
+    <circle cx="19.6" cy="21.6" r="0.8" fill="#fff"/>
+    <circle cx="30" cy="21.6" r="0.8" fill="#fff"/>
+    <path class="mouth" d="M21.5 28Q24 30.5 26.5 28"/>
+  </g>
+  <g class="link" transform="translate(0 54)">${LINK_ARCH}<g transform="${MIRROR}">${LINK_ARCH}</g></g>
+</svg>`;

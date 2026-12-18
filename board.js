@@ -20,7 +20,7 @@ function createBlock(color, secret) {
   const block = document.createElement("div");
   block.className = "block";
   block.dataset.color = color;
-  block.innerHTML = BLOCK_ROOTS;
+  block.innerHTML = OCTOPUS;
   if (secret) coverBlock(block);
   else paintBlock(block);
   return block;
@@ -38,30 +38,25 @@ function hideBlock(block) {
 
 /* ---------- Connections ---------- */
 
-// `block._joint` connects a block with the one below it. A tower is a run of connected blocks.
+// `block._joint` is the block below that `block` is hooked to. A tower is a run of connected blocks.
 
 // A block can only get connected while it shows its color and rests in its place.
 function isSettled(block) {
   return !block._flight && !block._flipping && !block.classList.contains("secret");
 }
 
-function joinBlock(block, animate) {
+function joinBlock(block, below, animate) {
   if (block._joint) return;
-  const joint = document.createElement("div");
-  joint.className = "joint";
-  joint.innerHTML = JOINT_PARTS;
-  block.appendChild(joint);
-  block._joint = joint;
-  if (animate) animateJoint(joint, true).catch(() => {});
+  block._joint = below;
+  hookBlocks(block, below, true, animate);
 }
 
 // Returns whether there was a connection to take apart.
 function unjoinBlock(block) {
-  const joint = block._joint;
-  if (!joint) return false;
+  const below = block._joint;
+  if (!below) return false;
   block._joint = null;
-  const remove = () => joint.remove();
-  animateJoint(joint, false).then(remove, remove);
+  hookBlocks(block, below, false, true);
   return true;
 }
 
@@ -72,7 +67,7 @@ function joinStack(stack, animate) {
   for (let k = 1; k < blocks.length; k++) {
     const block = blocks[k], below = blocks[k - 1];
     if (block.dataset.color === below.dataset.color && isSettled(block) && isSettled(below)) {
-      joinBlock(block, animate);
+      joinBlock(block, below, animate);
     }
   }
 }
