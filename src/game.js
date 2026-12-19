@@ -120,6 +120,7 @@ function showWin() {
   waveStacks(board.stacks.filter((_, i) => isStackDone(state[i])));
   rainConfetti();
   winEl.classList.add("show");
+  winEl.scrollIntoView({ block: "nearest", behavior: "smooth" }); // may be off screen on phones
 }
 
 function hideWin() {

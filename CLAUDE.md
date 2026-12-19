@@ -19,6 +19,7 @@ Local browser puzzle game (plain HTML/CSS/JS, no build step, no dependencies). O
 - Title and buttons left of the board, buttons on the same horizontal center line as the stacks. Extra space between the difficulty buttons and Undo.
 - "How to play" is on the left, collapsible, closed by default.
 - More than 6 stacks: two equally long rows.
+- Mobile-friendly: smaller board on small screens (portrait: controls above, "How to play" at the bottom; landscape phones: controls on the left). Board sizes come from the CSS variables in `style.css`.
 - "Puzzle solved" and "New Level" appear below the stacks, not as a popup.
 - Stacks have solid walls and an open top (no dashed line), rim flush with the top of the 4th block.
 - Same-colored blocks lying on each other merge into one shape (no gap, no rounded corners between them). Secret blocks only once revealed, flying blocks only after landing. Merging is animated from the top and bottom towards the middle, separating is the reverse; flying blocks come apart one after the other, each right before take-off.

@@ -7,8 +7,9 @@
 // Path relative to the landing position: straight up out of the source stack, a flat half ellipse
 // across, straight down into the target. A half ellipse is vertical at both ends, so it joins the
 // straight parts without any sudden change of direction (and the solid walls are never crossed).
-function flightPath(dx, dy, apex) {
-  const radiusY = Math.min(Math.max(Math.abs(dx) * 0.22, 45), 80);
+// `scale` shrinks the arc together with the blocks on small screens.
+function flightPath(dx, dy, apex, scale) {
+  const radiusY = Math.min(Math.max(Math.abs(dx) * 0.22, 45 * scale), 80 * scale);
   const points = [[dx, dy]];
   const STEPS = 48;
   for (let n = 0; n <= STEPS; n++) {
@@ -40,7 +41,7 @@ function flyBlock(block, start, end, rimTop, delay, zIndex) {
   const apex = Math.min(dy, rimTop - 6 - end.height - end.top);
 
   block.style.zIndex = zIndex;
-  const flight = block.animate(pathKeyframes(flightPath(dx, dy, apex)), {
+  const flight = block.animate(pathKeyframes(flightPath(dx, dy, apex, end.height / 50)), {
     duration: FLIGHT_MS,
     delay,
     easing: "cubic-bezier(0.35, 0.1, 0.65, 0.9)", // gentle ease-in and ease-out
