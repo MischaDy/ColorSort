@@ -30,7 +30,7 @@ Local browser puzzle game (plain HTML/CSS/JS, no build step, no dependencies). O
 - Further moves can be made while blocks are flying; flights may overlap.
 - "Show solution": first rewinds like repeated Undo, then plays the solution without pauses; can be stopped.
 - Restart looks like pressing Undo in very quick succession.
-- "New Level" after solving reuses the blocks: the future secret blocks turn face down, then all fly to their new places like on Restart. Difficulty buttons still build a fresh board.
+- "New Level" after solving reuses the blocks: the future secret blocks turn face down, then all fly to their new places wildly and in parallel, about as quickly as a Restart (direct flights, no intermediate stops). Difficulty buttons still build a fresh board.
 - Celebrations for a completed stack and a solved level.
 
 ## Code

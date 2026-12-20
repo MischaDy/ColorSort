@@ -165,6 +165,46 @@ class Board {
     });
   }
 
+  // Lets all blocks fly at once to new places; `targets` lists the block elements of each stack,
+  // bottom to top. Each stack is emptied from the top and filled from the bottom, so flight times
+  // differ. Returns a promise that resolves when all blocks have landed.
+  rearrange(targets) {
+    const sources = this.stacks.map(stack => [...stack.children]);
+    const takeOff = new Map(), landing = new Map(), starts = new Map(), rank = new Map();
+
+    sources.forEach(blocks => {
+      const wait = SPLIT_MS + Math.random() * SHUFFLE_SPREAD_MS;
+      [...blocks].reverse().forEach((b, depth) => {
+        takeOff.set(b, wait + depth * SHUFFLE_STAGGER_MS);
+        rank.set(b, CAPACITY - depth); // earlier blocks are drawn on top
+        starts.set(b, b.getBoundingClientRect());
+      });
+    });
+    targets.forEach((blocks, i) => {
+      // The first block arrives once the stack's old blocks are out of the way.
+      let time = Math.max(0, ...sources[i].map(b => takeOff.get(b))) + SHUFFLE_CLEAR_MS;
+      blocks.forEach(b => {
+        time = Math.max(time, takeOff.get(b) + FLIGHT_MS);
+        landing.set(b, time);
+        time += SHUFFLE_STAGGER_MS;
+      });
+    });
+
+    takeOff.forEach((delay, b) => splitDown(b, delay - SPLIT_MS));
+    this.stacks.forEach((stack, i) => stack.append(...targets[i]));
+    const rims = this.stacks.map(stack => stack.getBoundingClientRect().top);
+    const flights = [];
+    targets.forEach((blocks, i) => blocks.forEach(b => {
+      const start = starts.get(b);
+      const from = sources.findIndex(s => s.includes(b));
+      const delay = takeOff.get(b);
+      flights.push(flyBlock(b, start, b.getBoundingClientRect(), Math.min(rims[from], rims[i]),
+        delay, 10 + rank.get(b), landing.get(b) - delay));
+    }));
+    flights.forEach(f => f.then(() => this.merge()));
+    return Promise.all(flights);
+  }
+
   isIdle() {
     return this.pending.every(p => p === 0);
   }

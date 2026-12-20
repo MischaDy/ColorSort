@@ -35,14 +35,14 @@ function pathKeyframes(points) {
 // Animates `block`, which already sits at its new place (rect `end`), from rect `start` to there.
 // `rimTop` is the screen y of the stack walls the block has to clear.
 // Returns a promise that resolves when the flight is over (also if a later move takes over).
-function flyBlock(block, start, end, rimTop, delay, zIndex) {
+function flyBlock(block, start, end, rimTop, delay, zIndex, duration = FLIGHT_MS) {
   const dx = start.left - end.left;
   const dy = start.top - end.top;
   const apex = Math.min(dy, rimTop - 6 - end.height - end.top);
 
   block.style.zIndex = zIndex;
   const flight = block.animate(pathKeyframes(flightPath(dx, dy, apex, end.height / 50)), {
-    duration: FLIGHT_MS,
+    duration,
     delay,
     easing: "cubic-bezier(0.35, 0.1, 0.65, 0.9)", // gentle ease-in and ease-out
     fill: "backwards",

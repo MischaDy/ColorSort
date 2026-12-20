@@ -60,13 +60,12 @@ function newGame() {
 }
 
 // "New Level" after solving: the blocks on the board are reused. The ones that will be secret turn
-// face down, then all fly to their new places, as quickly after each other as on restart.
+// face down, then all fly to their new places at once.
 async function nextLevel() {
   if (mode !== "playing") return;
   gameId++;
   const myGame = gameId;
   const stale = () => gameId !== myGame;
-  const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   mode = "shuffling";
   selected = null;
   undoStack = [];
@@ -84,34 +83,14 @@ async function nextLevel() {
   }));
   hidden.forEach(hideBlock);
   board.merge();
-  await pause(FLIP_HIDE_MS);
+  await new Promise(resolve => setTimeout(resolve, FLIP_HIDE_MS));
   if (stale()) return;
 
-  // A secret block and a visible one of the same color are not interchangeable.
-  const names = board.stacks.map(stack => [...stack.children].map(b => b.dataset.color + (hidden.has(b) ? "?" : "")));
-  const goal = level.state.map((s, i) => [...s].map((color, k) => color + (level.secrets[i][k] ? "?" : "")));
-  const moves = planRearrangement(names, goal);
-
-  const flights = [];
-  for (let n = 0, count; n < moves.length; n += count) {
-    const [from, to] = moves[n];
-    // Consecutive moves between the same two stacks fly as one group.
-    for (count = 1; moves[n + count]?.[0] === from && moves[n + count][1] === to; count++);
-
-    // A block that has to move on again must land first.
-    const leaving = [...board.stacks[from].children].slice(-count);
-    await Promise.allSettled(leaving.map(b => b._flight?.finished));
-    if (stale()) return;
-
-    const next = state.slice();
-    next[from] = state[from].slice(0, -count);
-    next[to] = state[to] + [...state[from].slice(-count)].reverse().join("");
-    state = next;
-    flights.push(board.move(from, to, count));
-    await pause(REWIND_STEP_MS);
-    if (stale()) return;
-  }
-  await Promise.all(flights);
+  // Give every place in the new level one of the blocks; secret places get the hidden ones.
+  const targets = level.state.map((s, i) => [...s].map((color, k) => blocks.splice(blocks.findIndex(
+    b => b.dataset.color === color && hidden.has(b) === level.secrets[i][k]), 1)[0]));
+  state = level.state;
+  await board.rearrange(targets);
   if (stale()) return;
 
   ({ solution, secrets } = level);
