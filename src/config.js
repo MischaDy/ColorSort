@@ -22,7 +22,8 @@ const FLIGHT_MS = 750; // duration of one block flight, same for every distance
 const BLOCK_STAGGER_MS = 150; // delay between the blocks of one move
 const MERGE_MS = 320; // two blocks growing together
 const SPLIT_MS = 200; // ... and coming apart, right before take-off
-const REWIND_STEP_MS = 90; // pause between two undo steps on restart
+const REWIND_STEP_MS = 90; // pause between two undo steps on restart (and moves to a new level)
+const FLIP_HIDE_MS = 400; // blocks turning face down before they fly to a new level
 const WIN_DELAY_MS = 800; // pause before the level celebration
 
 // Color + glyph (glyph helps distinguish colors without relying on color vision alone).

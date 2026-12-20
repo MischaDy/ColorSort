@@ -38,7 +38,7 @@ let undoStack = []; // unlimited undo: { prev, from, to, count }
 let selected = null; // index of the selected stack
 let solution = []; // moves from the initial state to the goal
 let secrets = []; // which blocks are secret at the start of the level
-let mode = "playing"; // "playing" | "solving" ("Show solution") | "rewinding" (Restart)
+let mode = "playing"; // "playing" | "solving" ("Show solution") | "rewinding" (Restart) | "shuffling" (New Level)
 let stopRequested = false; // "Stop" was pressed while solving
 let winTimer = null;
 
@@ -56,6 +56,66 @@ function newGame() {
 
   ({ state, solution, secrets } = generateLevel(DIFFICULTIES[difficulty].colors));
   board.build(state, secrets);
+  updateButtons();
+}
+
+// "New Level" after solving: the blocks on the board are reused. The ones that will be secret turn
+// face down, then all fly to their new places, as quickly after each other as on restart.
+async function nextLevel() {
+  if (mode !== "playing") return;
+  gameId++;
+  const myGame = gameId;
+  const stale = () => gameId !== myGame;
+  const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+  mode = "shuffling";
+  selected = null;
+  undoStack = [];
+  hideWin();
+  updateButtons();
+
+  const level = generateLevel(DIFFICULTIES[difficulty].colors);
+  board.stacks.forEach(stack => stack.classList.remove("done"));
+
+  // Pick at random which blocks of each color will be the secret ones.
+  const blocks = shuffle(board.stacks.flatMap(stack => [...stack.children]));
+  const hidden = new Set();
+  level.state.forEach((s, i) => [...s].forEach((color, k) => {
+    if (level.secrets[i][k]) hidden.add(blocks.find(b => b.dataset.color === color && !hidden.has(b)));
+  }));
+  hidden.forEach(hideBlock);
+  board.merge();
+  await pause(FLIP_HIDE_MS);
+  if (stale()) return;
+
+  // A secret block and a visible one of the same color are not interchangeable.
+  const names = board.stacks.map(stack => [...stack.children].map(b => b.dataset.color + (hidden.has(b) ? "?" : "")));
+  const goal = level.state.map((s, i) => [...s].map((color, k) => color + (level.secrets[i][k] ? "?" : "")));
+  const moves = planRearrangement(names, goal);
+
+  const flights = [];
+  for (let n = 0, count; n < moves.length; n += count) {
+    const [from, to] = moves[n];
+    // Consecutive moves between the same two stacks fly as one group.
+    for (count = 1; moves[n + count]?.[0] === from && moves[n + count][1] === to; count++);
+
+    // A block that has to move on again must land first.
+    const leaving = [...board.stacks[from].children].slice(-count);
+    await Promise.allSettled(leaving.map(b => b._flight?.finished));
+    if (stale()) return;
+
+    const next = state.slice();
+    next[from] = state[from].slice(0, -count);
+    next[to] = state[to] + [...state[from].slice(-count)].reverse().join("");
+    state = next;
+    flights.push(board.move(from, to, count));
+    await pause(REWIND_STEP_MS);
+    if (stale()) return;
+  }
+  await Promise.all(flights);
+  if (stale()) return;
+
+  ({ solution, secrets } = level);
+  mode = "playing";
   updateButtons();
 }
 
@@ -181,7 +241,7 @@ async function toggleSolution() {
 function updateButtons() {
   undoBtn.disabled = mode !== "playing" || undoStack.length === 0;
   restartBtn.disabled = mode !== "playing";
-  solveBtn.disabled = mode === "rewinding";
+  solveBtn.disabled = mode === "rewinding" || mode === "shuffling";
   solveBtn.textContent = mode === "solving" ? "■ Stop" : "💡 Show solution";
   [...difficultyEl.children].forEach((b, i) => b.setAttribute("aria-pressed", i === difficulty));
 }
@@ -208,7 +268,7 @@ undoBtn.addEventListener("click", () => {
 });
 restartBtn.addEventListener("click", restart);
 solveBtn.addEventListener("click", toggleSolution);
-nextBtn.addEventListener("click", newGame);
+nextBtn.addEventListener("click", nextLevel);
 window.addEventListener("resize", () => board.layout());
 
 createDifficultyButtons();
