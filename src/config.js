@@ -24,7 +24,10 @@ const MERGE_MS = 320; // two blocks growing together
 const SPLIT_MS = 200; // ... and coming apart, right before take-off
 const REWIND_STEP_MS = 90; // pause between two undo steps on restart
 const SOLUTION_SPEED = 1; // "Show solution": 1 = normal, 4 = four times as fast, 0.5 = half (must be > 0)
-// Flying to a new level:
+// Flying to a new level. Two variants to compare:
+// "history": like Restart, rewinding a made-up move history that ignores the color rules
+// "direct": every block flies straight to its new place (uses the SHUFFLE_ values)
+const NEW_LEVEL_ANIMATION = "history";
 const FLIP_HIDE_MS = 400; // blocks turning face down before take-off
 const SHUFFLE_SPREAD_MS = 400; // the stacks start at random times within this span
 const SHUFFLE_STAGGER_MS = 100; // delay between the blocks leaving or reaching the same stack

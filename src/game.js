@@ -60,7 +60,7 @@ function newGame() {
 }
 
 // "New Level" after solving: the blocks on the board are reused. The ones that will be secret turn
-// face down, then all fly to their new places at once.
+// face down, then all fly to their new places (see NEW_LEVEL_ANIMATION).
 async function nextLevel() {
   if (mode !== "playing") return;
   gameId++;
@@ -86,11 +86,30 @@ async function nextLevel() {
   await new Promise(resolve => setTimeout(resolve, FLIP_HIDE_MS));
   if (stale()) return;
 
-  // Give every place in the new level one of the blocks; secret places get the hidden ones.
-  const targets = level.state.map((s, i) => [...s].map((color, k) => blocks.splice(blocks.findIndex(
-    b => b.dataset.color === color && hidden.has(b) === level.secrets[i][k]), 1)[0]));
   state = level.state;
-  await board.rearrange(targets);
+  if (NEW_LEVEL_ANIMATION === "history") {
+    // A secret block and a visible one of the same color are not interchangeable.
+    const names = board.stacks.map(stack => [...stack.children].map(b => b.dataset.color + (hidden.has(b) ? "?" : "")));
+    const goal = level.state.map((s, i) => [...s].map((color, k) => color + (level.secrets[i][k] ? "?" : "")));
+    const moves = planRearrangement(names, goal);
+
+    // Same rhythm as Restart: flights overlap, nothing waits for a landing.
+    const flights = [];
+    for (let n = 0, count; n < moves.length; n += count) {
+      const [from, to] = moves[n];
+      // Consecutive moves between the same two stacks fly as one group.
+      for (count = 1; moves[n + count]?.[0] === from && moves[n + count][1] === to; count++);
+      flights.push(board.move(from, to, count));
+      await new Promise(resolve => setTimeout(resolve, REWIND_STEP_MS));
+      if (stale()) return;
+    }
+    await Promise.all(flights);
+  } else {
+    // Give every place in the new level one of the blocks; secret places get the hidden ones.
+    const targets = level.state.map((s, i) => [...s].map((color, k) => blocks.splice(blocks.findIndex(
+      b => b.dataset.color === color && hidden.has(b) === level.secrets[i][k]), 1)[0]));
+    await board.rearrange(targets);
+  }
   if (stale()) return;
 
   ({ solution, secrets } = level);
