@@ -109,6 +109,9 @@ function runFlight(from, to, count) {
   board.showSelection(state, selected);
   board.revealTops(state);
   updateButtons();
+  if (mode === "solving") {
+    board.el.getAnimations({ subtree: true }).forEach(a => { a.playbackRate = SOLUTION_SPEED; });
+  }
 
   return landed.then(() => {
     if (gameId !== myGame) return; // the board was rebuilt meanwhile

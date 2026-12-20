@@ -23,6 +23,7 @@ const BLOCK_STAGGER_MS = 150; // delay between the blocks of one move
 const MERGE_MS = 320; // two blocks growing together
 const SPLIT_MS = 200; // ... and coming apart, right before take-off
 const REWIND_STEP_MS = 90; // pause between two undo steps on restart
+const SOLUTION_SPEED = 1; // "Show solution": 1 = normal, 4 = four times as fast, 0.5 = half (must be > 0)
 // Flying to a new level:
 const FLIP_HIDE_MS = 400; // blocks turning face down before take-off
 const SHUFFLE_SPREAD_MS = 400; // the stacks start at random times within this span
